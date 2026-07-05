@@ -19,7 +19,7 @@ export default function Sidebar() {
           <i className="ti ti-crystal-ball"></i> Predictive Intelligence
         </NavLink>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/alerts">
-          <i className="ti ti-bell-ringing"></i> Tender Alerts <span className="sb-badge">3</span>
+          <i className="ti ti-bell-ringing"></i> Tender Alerts
         </NavLink>
       </div>
       <div className="sb-divider"></div>

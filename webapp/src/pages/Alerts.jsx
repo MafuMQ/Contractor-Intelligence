@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 
+const SCRAPER_URL = import.meta.env.VITE_SCRAPER_URL || 'http://localhost:3001';
+
 export default function Alerts() {
   const navigate = useNavigate();
   const [pref, setPref] = useState({ id: null, province: 'Gauteng', service_type: 'Facilities & Civil', cidb_grade: 'Grade 1', frequency: 'Instant (Pro)' });
@@ -98,7 +100,7 @@ export default function Alerts() {
       const provinceSlugs = [PROVINCE_MAP[pref.province] || 'all'];
       const industrySlugs = [SERVICE_MAP[pref.service_type] || 'any'];
 
-      const res = await fetch('http://localhost:3001/scrape', {
+      const res = await fetch(`${SCRAPER_URL}/scrape`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ provinces: provinceSlugs, industries: industrySlugs })

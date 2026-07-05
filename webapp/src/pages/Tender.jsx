@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabaseClient';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
 
+const SCRAPER_URL = import.meta.env.VITE_SCRAPER_URL || 'http://localhost:3001';
+
 const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
   if (!isOpen) return null;
   return (
@@ -72,7 +74,7 @@ export default function Tender() {
         setStagedLinks([autoTender.detail_url]);
         
         // Asynchronously fetch document links
-        fetch('http://localhost:3001/scrape/detail', {
+        fetch(`${SCRAPER_URL}/scrape/detail`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: autoTender.detail_url })
@@ -144,7 +146,7 @@ Return ONLY a valid JSON object with the following keys exactly:
       // Fetch links via proxy
       for (const linkUrl of linkUrls) {
         try {
-          const proxyRes = await fetch('http://localhost:3001/proxy/fetch', {
+          const proxyRes = await fetch(`${SCRAPER_URL}/proxy/fetch`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: linkUrl })

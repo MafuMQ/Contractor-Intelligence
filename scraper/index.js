@@ -252,3 +252,5 @@ app.listen(PORT, () => {
   console.log(`   POST /scrape/detail  - Scrape individual tender details`);
   console.log(`   GET  /health         - Health check\n`);
 });
+
+export default app;
