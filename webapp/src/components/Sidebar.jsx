@@ -29,7 +29,7 @@ export default function Sidebar() {
           <i className="ti ti-file-search"></i> Tender Intelligence
         </NavLink>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/compliance">
-          <i className="ti ti-shield-check"></i> Compliance Intelligence
+          <i className="ti ti-shield-check"></i> AI Compliance Officer
         </NavLink>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/bid">
           <i className="ti ti-target"></i> Bid Intelligence
@@ -46,6 +46,9 @@ export default function Sidebar() {
         </NavLink>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/methods">
           <i className="ti ti-file-stack"></i> Method Intelligence <span className="sb-badge" style={{background: 'var(--green)', color: 'white'}}>NEW</span>
+        </NavLink>
+        <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/boq">
+          <i className="ti ti-table-import"></i> BOQ Conversion <span className="sb-badge" style={{background: 'var(--green)', color: 'white'}}>NEW</span>
         </NavLink>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/contract">
           <i className="ti ti-file-description"></i> Contract Intelligence

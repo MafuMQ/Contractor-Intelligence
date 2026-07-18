@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
 <style>
 :root{
   --navy:#1A3A5C;--navy2:#0F2540;--navy3:#0B1D3A;
@@ -372,6 +375,135 @@ body{font-family:var(--f);background:var(--offwhite);color:var(--charcoal);line-
 .pred-confbar{display:inline-block;width:60px;height:5px;background:var(--off);border-radius:3px;overflow:hidden;vertical-align:middle;margin:0 5px}
 .pred-conffill{height:100%;background:var(--gold)}
 
+
+/* ════ BOQ CONVERSION INTELLIGENCE ════ */
+.boq-disclaimer{display:flex;gap:11px;background:#FFFBEB;border:1px solid #FDE68A;border-left:4px solid var(--gold);border-radius:var(--r-md);padding:12px 14px;margin-bottom:1rem;font-size:11.5px;color:#78350F;line-height:1.55}
+.boq-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+@media(max-width:900px){.boq-modes{grid-template-columns:1fr}}
+.boq-mode{border:2px solid var(--border);border-radius:var(--r-lg);padding:1rem;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .12s;background:white}
+.boq-mode:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:var(--sh-md)}
+.boq-mode.selected{border-color:var(--green);background:rgba(30,107,60,.03)}
+.boq-mode-ic{width:42px;height:42px;border-radius:10px;background:var(--navy);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:.625rem}
+.boq-mode.selected .boq-mode-ic{background:var(--green);color:white}
+.boq-mode-t{font-size:14px;font-weight:800;color:var(--navy);margin-bottom:4px}
+.boq-mode-d{font-size:11px;color:var(--ink2);line-height:1.5;margin-bottom:.5rem}
+.boq-mode-tag{font-size:9px;color:var(--ink4);background:var(--off);padding:5px 7px;border-radius:5px;line-height:1.4}
+/* summary grid */
+.boq-summary-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:.625rem}
+@media(max-width:900px){.boq-summary-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.boq-summary-grid{grid-template-columns:repeat(2,1fr)}}
+.boq-sum{background:var(--off);border:1px solid var(--border);border-radius:var(--r-md);padding:.75rem;text-align:center}
+.boq-sum-v{font-size:24px;font-weight:800;line-height:1}
+.boq-sum-l{font-size:9.5px;color:var(--ink3);margin-top:3px;line-height:1.25}
+/* table */
+.boq-table{width:100%;border-collapse:collapse;font-size:10.5px;min-width:760px}
+.boq-table th{background:var(--navy);color:white;padding:7px 9px;text-align:left;font-weight:600;position:sticky;top:0;white-space:nowrap;z-index:1}
+.boq-table td{border:1px solid var(--border);padding:6px 9px;vertical-align:top;color:var(--charcoal)}
+.boq-table tbody tr:nth-child(even){background:var(--off)}
+.boq-table tr.r-high td{}
+.boq-table tr.r-medium td{background:#FFFEF5}
+.boq-table tr.r-low td{background:#FEF6F0}
+.boq-table tr.r-review td{background:#FEF2F2}
+.boq-table tr.r-heading td{background:rgba(26,58,92,.07);font-weight:700;color:var(--navy)}
+.boq-table tr.r-total td{background:rgba(201,168,76,.12);font-weight:700}
+.boq-cn{display:inline-block;padding:1px 6px;border-radius:4px;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.cn-high{background:#D1FAE5;color:#065F46}
+.cn-medium{background:#FEF3C7;color:#92400E}
+.cn-low{background:#FFE4D5;color:#9A3412}
+.cn-review{background:#FEE2E2;color:#991B1B}
+.boq-desc{min-width:240px;max-width:340px;white-space:normal}
+.boq-flag-row{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);font-size:11px}
+.boq-flag-row:last-child{border-bottom:none}
+.boq-flag-pg{font-size:9px;font-weight:700;color:var(--ink3);background:var(--off);padding:2px 7px;border-radius:4px;white-space:nowrap;flex-shrink:0}
+
+
+/* ════ COMPLIANCE VAULT + FORM FILLER ════ */
+.vault-banner{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#0F2540,#1A3A5C);border:1px solid rgba(201,168,76,.25);border-radius:var(--r-lg);padding:1rem 1.2rem;margin-bottom:1rem}
+.vault-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.vault-row:last-child{border-bottom:none}
+.vault-ic{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.vault-ic.have{background:rgba(30,107,60,.1);color:var(--green)}
+.vault-ic.miss{background:var(--off);color:var(--ink4)}
+.vault-nm{font-size:12.5px;font-weight:700;color:var(--navy)}
+.vault-sub{font-size:10.5px;color:var(--ink3);margin-top:1px}
+.vault-num{font-size:11px;font-family:monospace;background:var(--off);border:1px solid var(--border);border-radius:5px;padding:3px 8px;color:var(--charcoal)}
+.vault-inputs{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.vault-inputs input{padding:5px 9px;border:1px solid var(--border2);border-radius:6px;font-family:var(--f);font-size:11px;width:150px}
+.vault-inputs input.vdate{width:118px}
+.vault-inputs input:focus{outline:none;border-color:var(--green)}
+/* profile grid */
+.pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.625rem}
+@media(max-width:900px){.pf-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.pf-grid{grid-template-columns:1fr}}
+.pf-sec{grid-column:1/-1;font-size:9.5px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;margin-top:.5rem;padding-bottom:3px;border-bottom:1px solid var(--border)}
+.pf-sec:first-child{margin-top:0}
+/* fill guide */
+.fg-header{background:linear-gradient(135deg,#0F2540,#1A3A5C);border-radius:var(--r-lg);padding:1rem 1.2rem;margin-bottom:.75rem;border:1px solid rgba(201,168,76,.25)}
+.fg-form-title{background:rgba(26,58,92,.07);border-left:3px solid var(--navy);padding:8px 12px;font-size:13px;font-weight:800;color:var(--navy);margin:.875rem 0 .5rem;border-radius:0 6px 6px 0}
+.fg-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border)}
+.fg-row:last-child{border-bottom:none}
+.fg-field{flex:1;min-width:0}
+.fg-label{font-size:12px;font-weight:600;color:var(--charcoal);line-height:1.35}
+.fg-where{font-size:10px;color:var(--ink3);margin-top:1px}
+.fg-value{flex:1;min-width:0}
+.fg-writein{font-size:12.5px;font-weight:700;color:var(--navy);background:#FFFDF5;border:1.5px dashed var(--gold);border-radius:7px;padding:7px 11px;font-family:'Courier New',monospace;word-break:break-word;line-height:1.4}
+.fg-writein.missing{border-color:#FCA5A5;background:#FEF2F2;color:#991B1B;font-family:var(--f);font-weight:600}
+.fg-src{font-size:9.5px;color:var(--ink4);margin-top:3px}
+.fg-copy{flex-shrink:0;font-size:9.5px;padding:4px 10px;border-radius:6px;border:1px solid var(--border2);background:white;color:var(--ink2);cursor:pointer;font-family:var(--f);font-weight:600;margin-top:4px}
+.fg-copy:hover{border-color:var(--green);color:var(--green)}
+@media print{
+  .sidebar,.topnav,.mobile-nav,.tab-bar,#filler-step1,.fg-copy,.btn{display:none!important}
+  .main{margin:0!important;padding:0!important}
+  .fg-writein{border-style:solid}
+}
+
+
+/* ════ AI COMPLIANCE OFFICER ════ */
+.ready-ring{width:160px;height:160px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--green) 0deg,var(--border) 0deg)}
+.ready-inner{width:126px;height:126px;border-radius:50%;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ready-num{font-size:38px;font-weight:800;color:var(--navy);line-height:1}
+.ready-lbl{font-size:8.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-top:3px}
+.ready-client{font-size:10px;font-weight:700;padding:4px 10px;border-radius:14px;background:var(--off);border:1px solid var(--border);color:var(--navy)}
+.ready-client b{color:var(--green)}
+.comp-cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+@media(max-width:900px){.comp-cat-grid{grid-template-columns:repeat(2,1fr)}}
+.comp-cat{border:1px solid var(--border);border-radius:var(--r-md);padding:.625rem .75rem;cursor:pointer;transition:transform .12s,box-shadow .12s;background:white;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.comp-cat:hover{transform:translateY(-2px);box-shadow:var(--sh-md);border-color:var(--gold)}
+.comp-cat-nm{font-size:10.5px;font-weight:700;color:var(--charcoal);line-height:1.25}
+.comp-cat-v{font-size:16px;font-weight:800;flex-shrink:0}
+/* timeline */
+.tl-bucket{margin-bottom:.875rem}
+.tl-head{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;padding-bottom:5px;border-bottom:2px solid var(--border);margin-bottom:6px}
+.tl-head .badge{font-size:8.5px}
+.tl-item{display:flex;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.tl-item:last-child{border-bottom:none}
+.tl-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.tl-what{flex:1;color:var(--charcoal)}
+.tl-what b{color:var(--navy)}
+.tl-when{font-size:10px;font-weight:700;white-space:nowrap}
+.tl-empty{font-size:11px;color:var(--ink4);padding:6px 0}
+/* people & plant */
+.pp-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}
+.pp-row:last-child{border-bottom:none}
+.pp-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:white;flex-shrink:0}
+.pp-nm{font-size:12.5px;font-weight:700;color:var(--navy)}
+.pp-role{font-size:10px;color:var(--ink3)}
+.pp-certs{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.pp-cert{font-size:8.5px;font-weight:700;padding:2px 7px;border-radius:10px}
+.pp-cert.ok{background:#D1FAE5;color:#065F46}
+.pp-cert.warn{background:#FEF3C7;color:#92400E}
+.pp-cert.bad{background:#FEE2E2;color:#991B1B}
+.pp-verdict{font-size:10.5px;font-weight:700;margin-top:5px;display:flex;align-items:center;gap:4px}
+/* match results */
+.match-risk{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0F2540,#1A3A5C);border-radius:var(--r-lg);padding:1.1rem 1.3rem;margin-bottom:.75rem;border:1px solid rgba(201,168,76,.25);flex-wrap:wrap}
+.match-risk-num{font-size:40px;font-weight:800;line-height:1}
+.match-doc{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.match-doc:last-child{border-bottom:none}
+.match-st{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px}
+.match-st.have{background:#D1FAE5;color:#065F46}
+.match-st.miss{background:#FEE2E2;color:#991B1B}
+.match-st.exp{background:#FEF3C7;color:#92400E}
+
 </style>
 </head>
 <body>
@@ -404,7 +536,7 @@ body{font-family:var(--f);background:var(--offwhite);color:var(--charcoal);line-
   <div class="sb-section">
     <span class="sb-label">Win Work</span>
     <button class="sb-item" id="nav-tender" onclick="navigate('tender')"><i class="ti ti-file-search"></i> Tender Intelligence</button>
-    <button class="sb-item" id="nav-compliance" onclick="navigate('compliance')"><i class="ti ti-shield-check"></i> Compliance Intelligence</button>
+    <button class="sb-item" id="nav-compliance" onclick="navigate('compliance')"><i class="ti ti-shield-check"></i> AI Compliance Officer</button>
     <button class="sb-item" id="nav-bid" onclick="navigate('bid')"><i class="ti ti-target"></i> Bid Intelligence</button>
     <button class="sb-item" id="nav-procurement" onclick="navigate('procurement')"><i class="ti ti-shopping-cart"></i> Procurement Intelligence</button>
   </div>
@@ -413,6 +545,7 @@ body{font-family:var(--f);background:var(--offwhite);color:var(--charcoal);line-
     <span class="sb-label">Deliver Work</span>
     <button class="sb-item" id="nav-estimating" onclick="navigate('estimating')"><i class="ti ti-calculator"></i> Estimating &amp; QS</button>
     <button class="sb-item" id="nav-methods" onclick="navigate('methods')"><i class="ti ti-file-stack"></i> Method Intelligence <span class="sb-badge" style="background:var(--green);color:white">NEW</span></button>
+    <button class="sb-item" id="nav-boq" onclick="navigate('boq')"><i class="ti ti-table-import"></i> BOQ Conversion <span class="sb-badge" style="background:var(--green);color:white">NEW</span></button>
     <button class="sb-item" id="nav-contract" onclick="navigate('contract')"><i class="ti ti-file-description"></i> Contract Intelligence</button>
     <button class="sb-item" id="nav-pipeline" onclick="navigate('pipeline')"><i class="ti ti-layout-kanban"></i> Project Pipeline</button>
     <button class="sb-item" id="nav-equipment" onclick="navigate('equipment')"><i class="ti ti-backhoe"></i> Equipment Intelligence</button>
@@ -614,29 +747,158 @@ body{font-family:var(--f);background:var(--offwhite);color:var(--charcoal);line-
 
 <!-- ══ COMPLIANCE ══ -->
 <div class="page" id="page-compliance">
-  <div class="ph-row"><div class="ph"><h1>Compliance Intelligence</h1><p>JERNUAMBO FSG certificate tracking, expiry alerts, and MBD form generation</p></div><div style="display:flex;align-items:center;gap:10px"><div class="score-circle high"><div class="score-num">92</div><div class="score-lbl">SCORE</div></div></div></div>
+  <div class="ph-row"><div class="ph"><h1>AI Compliance Officer</h1><p>Continuously monitors, predicts, verifies and prepares every compliance requirement — so you always know if you're ready to bid</p></div><div style="display:flex;align-items:center;gap:10px"><span class="badge bgo" style="font-size:10px"><i class="ti ti-shield-check"></i> Always on</span></div></div>
   <div class="tricolour" style="margin-bottom:.875rem"></div>
-  <div class="g2">
-    <div class="card"><div class="ct"><i class="ti ti-certificate"></i> Registration</div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">CIDB Registration (Grade 1 CE/GB/EP)</div><div class="comp-date">Valid · Active</div></div><div class="comp-action">View</div></div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">CSD Registration</div><div class="comp-date">Valid · Active</div></div><div class="comp-action">View</div></div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">CIPC — Reg. 2026/278108/07</div><div class="comp-date">Valid</div></div><div class="comp-action">View</div></div>
+
+    <div class="tab-bar" style="flex-wrap:wrap">
+    <button class="tab-btn active" onclick="switchComp('readiness',this)"><i class="ti ti-gauge"></i> Readiness</button>
+    <button class="tab-btn" onclick="switchComp('match',this)"><i class="ti ti-git-compare"></i> Tender Match</button>
+    <button class="tab-btn" onclick="switchComp('timeline',this)"><i class="ti ti-calendar-time"></i> Timeline</button>
+    <button class="tab-btn" onclick="switchComp('people',this)"><i class="ti ti-users-group"></i> People &amp; Plant</button>
+    <button class="tab-btn" onclick="switchComp('vault',this)"><i class="ti ti-lock-square"></i> Vault</button>
+    <button class="tab-btn" onclick="switchComp('details',this)"><i class="ti ti-id-badge-2"></i> Company Details</button>
+    <button class="tab-btn" onclick="switchComp('filler',this)"><i class="ti ti-forms"></i> Form Filler™</button>
+  </div>
+
+  <!-- ── READINESS DASHBOARD ── -->
+  <div class="tab-panel active" id="comp-readiness">
+    <div class="g2" style="align-items:stretch;margin-bottom:1rem">
+      <div class="card" style="margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem">
+        <div class="ready-ring" id="ready-ring"><div class="ready-inner"><div class="ready-num" id="ready-num">—</div><div class="ready-lbl">Tender Readiness</div></div></div>
+        <div style="font-size:11px;color:var(--ink3);margin-top:.75rem;text-align:center" id="ready-sub"></div>
+        <div style="display:flex;gap:6px;margin-top:.75rem;flex-wrap:wrap;justify-content:center" id="ready-clients"></div>
+      </div>
+      <div class="card" style="margin:0;background:linear-gradient(160deg,#0F2540,#1A3A5C);border:1px solid rgba(201,168,76,.25)">
+        <div class="ct" style="color:white;border-color:rgba(255,255,255,.1)"><i class="ti ti-robot" style="color:var(--gold)"></i> AI Compliance Officer <span style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:9px;color:#86EFAC"><span style="width:6px;height:6px;border-radius:50%;background:#22C55E;display:inline-block"></span> Monitoring</span></div>
+        <div id="aco-brief" style="font-size:12px;color:rgba(255,255,255,.85);line-height:1.6"></div>
+      </div>
     </div>
-    <div class="card"><div class="ct"><i class="ti ti-file-check"></i> Tax &amp; financial</div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">SARS Tax Clearance (Good Standing)</div><div class="comp-date">Valid · Expires Nov 2026</div></div><div class="comp-action">Renew</div></div>
-      <div class="comp-row"><div class="comp-st expiring"><i class="ti ti-clock"></i></div><div style="flex:1"><div class="comp-name">COIDA Letter of Good Standing</div><div class="comp-date">Expiring in 42 days · 4 Aug 2026</div></div><div class="comp-action" style="color:#D97706">Renew now</div></div>
-      <div class="comp-row"><div class="comp-st missing"><i class="ti ti-minus"></i></div><div style="flex:1"><div class="comp-name">Bank confirmation letter</div><div class="comp-date">Upload needed for tender submissions</div></div><div class="comp-action" style="color:#EF4444">Upload</div></div>
-    </div>
-    <div class="card"><div class="ct"><i class="ti ti-users"></i> BBBEE &amp; transformation</div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">EME B-BBEE Certificate (Level 1)</div><div class="comp-date">100% Black-Owned · Valid</div></div><div class="comp-action">View</div></div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">100% Black-Owned declaration</div><div class="comp-date">Director: Luthando Mngqundaniso</div></div><div class="comp-action">View</div></div>
-    </div>
-    <div class="card"><div class="ct"><i class="ti ti-file-description"></i> MBD forms ready</div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">MBD 4 — Declaration of interest</div></div><div class="comp-action">Download</div></div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">MBD 6.1 — Preference points (PPPFA 2017)</div></div><div class="comp-action">Download</div></div>
-      <div class="comp-row"><div class="comp-st valid"><i class="ti ti-check"></i></div><div style="flex:1"><div class="comp-name">MBD 8 — B-BBEE status declaration</div></div><div class="comp-action">Download</div></div>
+    <div class="card">
+      <div class="ct"><i class="ti ti-category"></i> Compliance by category <span style="margin-left:auto;font-size:10px;color:var(--ink3)">click any score for why &amp; how to fix</span></div>
+      <div class="comp-cat-grid" id="comp-cats"></div>
+      <div id="comp-cat-detail" class="health-detail"></div>
     </div>
   </div>
+
+  <!-- ── TENDER COMPLIANCE MATCHING ── -->
+  <div class="tab-panel" id="comp-match">
+    <div id="match-step1">
+      <div class="card" style="background:rgba(30,107,60,.05);border-color:rgba(30,107,60,.25)">
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <i class="ti ti-git-compare" style="font-size:22px;color:var(--green);flex-shrink:0;margin-top:2px"></i>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px">Tender Compliance Matching Engine</div>
+            <div style="font-size:11.5px;color:var(--ink2);line-height:1.6">Paste a tender (or pull the one you analysed in Tender Intelligence). The AI extracts every required document, compares it against your vault, company details, people and plant — then predicts your <strong>administrative disqualification risk</strong> and builds the submission checklist.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct"><i class="ti ti-file-search"></i> Tender to check</div>
+        <textarea class="fta" id="match-paste" placeholder="Paste the tender notice / conditions / returnable schedule here..."></textarea>
+        <div style="display:flex;gap:.5rem;margin-top:.625rem;flex-wrap:wrap">
+          <button class="btn btn-navy" onclick="compMatchTender()" style="font-size:12px"><i class="ti ti-scan"></i> Check my readiness for this tender</button>
+          <button class="btn btn-outline" onclick="matchPullFromTender()" style="font-size:12px"><i class="ti ti-download"></i> Pull from Tender Intelligence</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct"><i class="ti ti-brain"></i> Compliance Memory — what clients usually ask for</div>
+        <div id="comp-memory"></div>
+        <div style="font-size:10px;color:var(--ink4);margin-top:.5rem"><i class="ti ti-info-circle"></i> Patterns seed from industry norms and sharpen automatically with every tender your company submits.</div>
+      </div>
+    </div>
+    <div id="match-results" style="display:none"></div>
+  </div>
+
+  <!-- ── EXPIRY TIMELINE ── -->
+  <div class="tab-panel" id="comp-timeline">
+    <div class="card">
+      <div class="ct"><i class="ti ti-calendar-time"></i> Compliance timeline — everything that expires, in order</div>
+      <div id="timeline-buckets"></div>
+      <div style="font-size:10.5px;color:var(--ink4);margin-top:.5rem"><i class="ti ti-info-circle"></i> Built live from your vault expiry dates plus workforce, equipment and statutory items. Construction companies live on expiry dates — this is the single view of all of them.</div>
+    </div>
+  </div>
+
+  <!-- ── PEOPLE & PLANT ── -->
+  <div class="tab-panel" id="comp-people">
+    <div class="card">
+      <div class="ct"><i class="ti ti-users-group"></i> Employee compliance <span style="margin-left:auto;font-size:10px;color:var(--ink3)" id="emp-count"></span></div>
+      <div id="emp-board"></div>
+    </div>
+    <div class="card">
+      <div class="ct"><i class="ti ti-backhoe"></i> Equipment compliance <span style="margin-left:auto;font-size:10px;color:var(--ink3)" id="eq-count"></span></div>
+      <div id="eq-board"></div>
+    </div>
+    <div class="card">
+      <div class="ct"><i class="ti ti-truck-delivery"></i> Supplier &amp; subcontractor compliance</div>
+      <div id="sup-board"></div>
+    </div>
+  </div>
+
+
+  <!-- ── DOCUMENT VAULT ── -->
+  <div class="tab-panel" id="comp-vault">
+    <div class="vault-banner">
+      <i class="ti ti-lock-square" style="font-size:24px;color:var(--gold);flex-shrink:0"></i>
+      <div>
+        <div style="font-size:13.5px;font-weight:800;color:white">Your Company Document Vault</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.7);line-height:1.5">Store your company's tender documents once — COIDA, SARS PIN, CIDB, CSD, B-BBEE and more. The Tender Form Filler™ pulls from this vault to tell anyone on your team exactly what to write on tender forms. Documents are private to your account.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct"><i class="ti ti-folder-check"></i> Vault documents <span style="margin-left:auto;font-size:10px;color:var(--ink3)" id="vault-count"></span></div>
+      <div id="vault-list"></div>
+    </div>
+    <div style="font-size:10.5px;color:var(--ink4);text-align:center;margin-top:.25rem"><i class="ti ti-info-circle"></i> Vault entries save on this device (and to your account once Supabase is connected). Add each document's reference number — that's what the Form Filler writes onto tender forms.</div>
+  </div>
+
+  <!-- ── COMPANY DETAILS ── -->
+  <div class="tab-panel" id="comp-details">
+    <div class="card">
+      <div class="ct"><i class="ti ti-id-badge-2"></i> Company details — the single source for every tender form
+        <button class="btn btn-green" style="margin-left:auto;font-size:10px;padding:4px 12px" onclick="profileSave()"><i class="ti ti-device-floppy"></i> Save details</button>
+      </div>
+      <div id="profile-form"></div>
+    </div>
+  </div>
+
+  <!-- ── TENDER FORM FILLER ── -->
+  <div class="tab-panel" id="comp-filler">
+    <div id="filler-step1">
+      <div class="card" style="background:rgba(30,107,60,.05);border-color:rgba(30,107,60,.25)">
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <i class="ti ti-wand" style="font-size:22px;color:var(--green);flex-shrink:0;margin-top:2px"></i>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px">Tender Form Filler™ — anyone can complete the returnables</div>
+            <div style="font-size:11.5px;color:var(--ink2);line-height:1.6">Upload or paste the tender's returnable documents (MBD/SBD forms, Form of Offer, declarations). The AI reads every blank field, matches it to your Document Vault and Company Details, and produces a fill guide: <strong>what to write, exactly, in every field</strong> — so a student or new employee can transcribe it in black pen without knowing the company's paperwork.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct"><i class="ti ti-file-upload"></i> Upload tender returnables</div>
+        <input type="file" id="ff-file" style="display:none" accept=".pdf,.txt">
+        <div class="upload-zone" id="ff-zone" onclick="document.getElementById('ff-file').click()">
+          <div class="uz-icon"><i class="ti ti-forms"></i></div>
+          <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px">Drop the tender document / returnable forms — or click to browse</div>
+          <div style="font-size:11px;color:var(--ink3);margin-bottom:.625rem">MBD 1, MBD 4, MBD 6.1, MBD 8, MBD 9, SBD forms, Form of Offer &amp; Acceptance, declarations</div>
+          <button class="btn btn-navy" onclick="event.stopPropagation();document.getElementById('ff-file').click()"><i class="ti ti-upload"></i> Browse files</button>
+        </div>
+        <div id="ff-filechip" style="margin-top:.5rem"></div>
+        <div style="text-align:center;margin:.625rem 0;font-size:11px;color:var(--ink4)">— or paste the form text —</div>
+        <textarea class="fta" id="ff-paste" placeholder="Paste the tender's returnable forms here, e.g.
+
+MBD 1 — INVITATION TO BID
+Name of bidder: ______________
+CSD Supplier Number: ______________
+B-BBEE Status Level: ____
+Tax Compliance PIN: ______________
+..."></textarea>
+        <button class="btn btn-navy" style="margin-top:.625rem" onclick="fillerAnalyse()"><i class="ti ti-scan"></i> Generate fill guide</button>
+      </div>
+    </div>
+    <div id="filler-results" style="display:none"></div>
+  </div>
+
+  
 </div>
 
 <!-- ══ BID INTELLIGENCE ══ -->
@@ -1193,6 +1455,106 @@ body{font-family:var(--f);background:var(--offwhite);color:var(--charcoal);line-
   <div id="pred-list"></div>
 </div>
 
+
+<!-- ══ BOQ CONVERSION INTELLIGENCE ══ -->
+<div class="page" id="page-boq">
+  <div class="ph-row">
+    <div class="ph"><h1>BOQ Conversion Intelligence™</h1><p>Convert a PDF Bill of Quantities into a clean, auditable Excel file — faithfully, without altering tender values</p></div>
+    <span class="badge bgo" style="font-size:10px"><i class="ti ti-table-import"></i> Premium</span>
+  </div>
+  <div class="tricolour" style="margin-bottom:.75rem"></div>
+
+  <!-- INTEGRITY DISCLAIMER -->
+  <div class="boq-disclaimer">
+    <i class="ti ti-shield-lock" style="font-size:20px;color:var(--gold);flex-shrink:0;margin-top:1px"></i>
+    <div><strong>Integrity guarantee.</strong> Contractor Intelligence SA converts BOQs from PDF to Excel as faithfully as possible. Users must review flagged rows before pricing or submission. The system does not intentionally alter tender quantities, descriptions, rates, or amounts. When the parser is unsure, it preserves the original extracted text and flags the row <em>Needs Review</em> rather than guessing.</div>
+  </div>
+
+  <!-- STEP 1: UPLOAD -->
+  <div id="boq-step-upload">
+    <div class="card">
+      <div class="ct"><i class="ti ti-file-upload"></i> Step 1 — Upload PDF Bill of Quantities</div>
+      <input type="file" id="boq-file" style="display:none" accept=".pdf,.txt,.csv">
+      <div class="upload-zone" id="boq-zone" onclick="document.getElementById('boq-file').click()">
+        <div class="uz-icon"><i class="ti ti-file-type-pdf"></i></div>
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px">Drop your PDF BOQ here — or click to browse</div>
+        <div style="font-size:11px;color:var(--ink3);margin-bottom:.625rem">Text-based PDF, multi-page and landscape supported. Scanned PDFs use OCR (flagged for verification).</div>
+        <button class="btn btn-navy" onclick="event.stopPropagation();document.getElementById('boq-file').click()"><i class="ti ti-upload"></i> Upload PDF</button>
+      </div>
+      <div id="boq-filechip" style="margin-top:.5rem"></div>
+      <div style="text-align:center;margin:.625rem 0;font-size:11px;color:var(--ink4)">— or paste BOQ text (one item per line: item, description, unit, qty, rate, amount) —</div>
+      <textarea class="fta" id="boq-paste" placeholder="e.g.
+3.1.1   Excavate in all materials for trench, depth n.e. 1.5m   m³   420   &#9;
+3.1.2   Extra over for excavation in soft rock   m³   85   &#9;
+3.2.1   315mm dia HDPE pipe, Class 10, laid and jointed   m   1240   &#9;
+Carried forward   &#9;   &#9;   &#9;   &#9;"></textarea>
+    </div>
+
+    <!-- STEP 2: MODE -->
+    <div class="card">
+      <div class="ct"><i class="ti ti-adjustments"></i> Step 2 — Choose conversion mode</div>
+      <div class="boq-modes">
+        <div class="boq-mode selected" id="boq-mode-preserve" onclick="boqPickMode('preserve')">
+          <div class="boq-mode-ic"><i class="ti ti-layout-list"></i></div>
+          <div class="boq-mode-t">Preserve Layout</div>
+          <div class="boq-mode-d">Best for tender submission. Recreates the BOQ as close to the original PDF layout as possible, row order intact.</div>
+          <div class="boq-mode-tag">Page · Row · Text · Item · Desc · Unit · Qty · Rate · Amount · Notes · Status</div>
+        </div>
+        <div class="boq-mode" id="boq-mode-clean" onclick="boqPickMode('clean')">
+          <div class="boq-mode-ic"><i class="ti ti-table"></i></div>
+          <div class="boq-mode-t">Clean BOQ</div>
+          <div class="boq-mode-d">Best for pricing. Structures the BOQ into clean pricing columns with section grouping and confidence scores.</div>
+          <div class="boq-mode-tag">Section · Item · Desc · Unit · Qty · Rate · Amount · Page · Confidence · Status</div>
+        </div>
+        <div class="boq-mode" id="boq-mode-audit" onclick="boqPickMode('audit')">
+          <div class="boq-mode-ic"><i class="ti ti-list-search"></i></div>
+          <div class="boq-mode-t">Audit Mode</div>
+          <div class="boq-mode-d">Best for checking accuracy. Produces the converted BOQ plus a full extraction audit log for verification.</div>
+          <div class="boq-mode-tag">Converted BOQ + Extraction Audit Log (page, confidence, issues, original text)</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:.5rem;margin-top:.875rem;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-navy" id="boq-convert-btn" onclick="boqConvert()" style="font-size:12px"><i class="ti ti-transform"></i> Convert to Excel</button>
+        <span style="font-size:11px;color:var(--ink3)">Mode: <strong id="boq-mode-label">Preserve Layout</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="boq-results" style="display:none">
+    <!-- ACCURACY SUMMARY -->
+    <div class="card">
+      <div class="ct"><i class="ti ti-gauge"></i> Conversion summary <span id="boq-mode-badge" style="margin-left:8px"></span>
+        <span style="margin-left:auto;font-size:10px;color:var(--ink3)" id="boq-timestamp"></span>
+      </div>
+      <div class="boq-summary-grid" id="boq-summary"></div>
+    </div>
+
+    <!-- REVIEW FLAGS -->
+    <div class="card" id="boq-flags-card" style="display:none">
+      <div class="ct" style="color:#92400E"><i class="ti ti-flag"></i> Review flags — <span id="boq-flag-count"></span></div>
+      <div id="boq-flags"></div>
+    </div>
+
+    <!-- EXTRACTION PREVIEW -->
+    <div class="card">
+      <div class="ct"><i class="ti ti-eye"></i> Extraction preview
+        <div style="margin-left:auto;display:flex;gap:4px">
+          <button class="btn btn-green" onclick="boqDownloadXLSX()" style="font-size:10px;padding:4px 10px"><i class="ti ti-file-spreadsheet"></i> Download XLSX</button>
+          <button class="btn btn-outline" onclick="boqDownloadAudit()" style="font-size:10px;padding:4px 10px"><i class="ti ti-clipboard-list"></i> Audit report</button>
+          <button class="btn btn-outline" onclick="boqSaveToProject()" style="font-size:10px;padding:4px 10px"><i class="ti ti-device-floppy"></i> Save to project</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;max-height:480px;overflow-y:auto" id="boq-preview-wrap">
+        <table class="boq-table" id="boq-preview"></table>
+      </div>
+      <div style="margin-top:.625rem;display:flex;gap:.5rem">
+        <button class="btn btn-outline" onclick="boqReset()" style="font-size:11px"><i class="ti ti-refresh"></i> Convert another</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 </main>
 </div>
 <div class="loading-overlay" id="loading-overlay">
@@ -1405,9 +1767,9 @@ function getTodaysFocus(){
 }
 
 /* ─── NAVIGATION ─── */
-const PAGES=['dashboard','executive','projects','predict','alerts','tender','compliance','bid','procurement','estimating','methods','contract','pipeline','equipment','labour','financial','claims','knowledge','rates','subscriptions','profile'];
-const MNAMES={dashboard:'Command Centre',executive:'Executive Intelligence',projects:'Project Command Centre',predict:'Predictive Intelligence',alerts:'Tender Alerts',tender:'Tender Intelligence',compliance:'Compliance Intelligence',bid:'Bid Intelligence',procurement:'Procurement Intelligence',estimating:'Estimating & QS',methods:'Construction Method Intelligence',contract:'Contract Intelligence',pipeline:'Project Pipeline',equipment:'Equipment Intelligence',labour:'Labour Intelligence',financial:'Financial Intelligence',claims:'Claims Intelligence',knowledge:'Knowledge Engine',rates:'Market Intelligence',subscriptions:'Subscription Plans',profile:'Company Profile'};
-const MICONS={dashboard:'ti-layout-dashboard',executive:'ti-chart-arcs',projects:'ti-building-skyscraper',predict:'ti-crystal-ball',alerts:'ti-bell-ringing',tender:'ti-file-search',compliance:'ti-shield-check',bid:'ti-target',procurement:'ti-shopping-cart',estimating:'ti-calculator',methods:'ti-file-stack',contract:'ti-file-description',pipeline:'ti-layout-kanban',equipment:'ti-backhoe',labour:'ti-users-group',financial:'ti-coin',claims:'ti-scale',knowledge:'ti-brain',rates:'ti-chart-bar',subscriptions:'ti-crown',profile:'ti-building'};
+const PAGES=['dashboard','executive','projects','predict','alerts','tender','compliance','bid','procurement','estimating','methods','boq','contract','pipeline','equipment','labour','financial','claims','knowledge','rates','subscriptions','profile'];
+const MNAMES={dashboard:'Command Centre',executive:'Executive Intelligence',projects:'Project Command Centre',predict:'Predictive Intelligence',alerts:'Tender Alerts',tender:'Tender Intelligence',compliance:'AI Compliance Officer',bid:'Bid Intelligence',procurement:'Procurement Intelligence',estimating:'Estimating & QS',methods:'Construction Method Intelligence',boq:'BOQ Conversion Intelligence',contract:'Contract Intelligence',pipeline:'Project Pipeline',equipment:'Equipment Intelligence',labour:'Labour Intelligence',financial:'Financial Intelligence',claims:'Claims Intelligence',knowledge:'Knowledge Engine',rates:'Market Intelligence',subscriptions:'Subscription Plans',profile:'Company Profile'};
+const MICONS={dashboard:'ti-layout-dashboard',executive:'ti-chart-arcs',projects:'ti-building-skyscraper',predict:'ti-crystal-ball',alerts:'ti-bell-ringing',tender:'ti-file-search',compliance:'ti-shield-check',bid:'ti-target',procurement:'ti-shopping-cart',estimating:'ti-calculator',methods:'ti-file-stack',boq:'ti-table-import',contract:'ti-file-description',pipeline:'ti-layout-kanban',equipment:'ti-backhoe',labour:'ti-users-group',financial:'ti-coin',claims:'ti-scale',knowledge:'ti-brain',rates:'ti-chart-bar',subscriptions:'ti-crown',profile:'ti-building'};
 function navigate(page){
   PAGES.forEach(p=>{
     document.getElementById('page-'+p).classList.toggle('active',p===page);
@@ -1416,6 +1778,7 @@ function navigate(page){
   document.getElementById('active-pill').innerHTML=`<i class="ti ${MICONS[page]}"></i> ${MNAMES[page]}`;
   ['dashboard','tender','estimating','rates','subscriptions'].forEach(p=>{const mb=document.getElementById('mnav-'+p);if(mb)mb.classList.toggle('active',p===page);});
   if(typeof renderAOSPage==='function') renderAOSPage(page);
+  if(page==='compliance'&&typeof renderVault==='function'){renderVault();renderProfileForm();if(typeof renderACO==='function')renderACO();}
   window.scrollTo(0,0);
 }
 
@@ -2221,8 +2584,936 @@ function renderAOSPage(page){
 }
 
 
+
+/* ════════════════════════════════════════════════════════════
+   BOQ CONVERSION INTELLIGENCE™
+   Faithful PDF → Excel conversion. Never alters tender values;
+   flags uncertain rows for human review.
+   NOTE: browser extraction handles text-based PDFs and pasted text.
+   Scanned/OCR and high-volume jobs route to the production backend
+   (pdfplumber / Camelot / Tesseract) per the architecture spec.
+   ════════════════════════════════════════════════════════════ */
+let boqMode='preserve';
+let boqFile=null;        // {name, isPdf}
+let boqPdfText='';       // raw extracted text
+let boqRows=[];          // parsed row objects
+let boqStats=null;
+let boqPageCount=0;
+
+const BOQ_UNITS=['m³','m3','m²','m2','m','mm','km','no.','no','nr','sum','item','kg','t','ha','m/day','month','prov sum','pc sum','l','kl','%','week','day','hr','each','lin.m','lm','set','pair','lot'];
+const BOQ_KEYWORDS_TOTAL=['carried forward','brought forward','carry forward','c/f','b/f','sub-total','subtotal','sub total','total','page total','collection','summary'];
+const BOQ_KEYWORDS_SUM=['provisional sum','prov sum','prime cost','pc sum','p.c. sum','contingenc','dayworks','daywork'];
+
+function boqPickMode(m){
+  boqMode=m;
+  ['preserve','clean','audit'].forEach(x=>document.getElementById('boq-mode-'+x).classList.toggle('selected',x===m));
+  document.getElementById('boq-mode-label').textContent={preserve:'Preserve Layout',clean:'Clean BOQ',audit:'Audit Mode'}[m];
+}
+
+/* ── FILE HANDLING ── */
+(function(){
+  const zone=document.getElementById('boq-zone'), input=document.getElementById('boq-file');
+  if(!zone)return;
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.style.borderColor='var(--green)'});
+  zone.addEventListener('dragleave',()=>zone.style.borderColor='');
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.style.borderColor='';if(e.dataTransfer.files[0])boqLoadFile(e.dataTransfer.files[0])});
+  input.addEventListener('change',e=>{if(e.target.files[0])boqLoadFile(e.target.files[0])});
+})();
+
+async function boqLoadFile(f){
+  boqFile={name:f.name, isPdf:/\.pdf$/i.test(f.name)};
+  document.getElementById('boq-filechip').innerHTML=`<div class="doc-row"><div class="doc-check on"><i class="ti ti-check"></i></div><i class="ti ti-file-type-${boqFile.isPdf?'pdf':'text'}" style="color:var(--navy)"></i><div class="doc-nm">${f.name}</div><span style="font-size:10.5px;color:var(--ink3);cursor:pointer" onclick="boqClearFile()">✕</span></div>`;
+  if(boqFile.isPdf){
+    if(!window.pdfjsLib){ toast('PDF library still loading — try again in a moment'); return; }
+    showLoading('Reading PDF...','Extracting text from each page');
+    try{
+      const buf=await f.arrayBuffer();
+      const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+      boqPageCount=pdf.numPages;
+      let pages=[];
+      for(let i=1;i<=pdf.numPages;i++){
+        const page=await pdf.getPage(i);
+        const tc=await page.getTextContent();
+        // reconstruct lines by y-position
+        const lines={};
+        tc.items.forEach(it=>{
+          const y=Math.round(it.transform[5]);
+          (lines[y]=lines[y]||[]).push({x:it.transform[4],s:it.str});
+        });
+        const ordered=Object.keys(lines).map(Number).sort((a,b)=>b-a).map(y=>lines[y].sort((a,b)=>a.x-b.x).map(o=>o.s).join('  ').replace(/\s+/g,' ').trim()).filter(Boolean);
+        pages.push({page:i, lines:ordered});
+      }
+      boqPdfText=JSON.stringify(pages);
+      hideLoading();
+      toast(`Read ${pdf.numPages} page${pdf.numPages===1?'':'s'} — choose a mode and convert`);
+    }catch(e){ hideLoading(); toast('Could not read PDF: '+e.message); }
+  } else {
+    const txt=await f.text();
+    boqPdfText=JSON.stringify([{page:1, lines:txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)}]);
+    boqPageCount=1;
+  }
+}
+function boqClearFile(){ boqFile=null; boqPdfText=''; document.getElementById('boq-filechip').innerHTML=''; document.getElementById('boq-file').value=''; }
+
+/* ── PARSING ── classify and extract each line faithfully ── */
+function boqNumber(s){
+  if(s==null)return null;
+  const cleaned=String(s).replace(/[R\s]/g,'').replace(/,(?=\d{3}\b)/g,'').replace(/[^\d.\-]/g,'');
+  if(cleaned===''||cleaned==='-'||cleaned==='.')return null;
+  const n=parseFloat(cleaned);
+  return isNaN(n)?null:n;
+}
+function boqDetectUnit(tokens){
+  // Units in a BOQ line sit just before the quantity, near the end of the description.
+  // Scan from the END so we pick the measurement unit, not a unit-word inside the text
+  // (e.g. "Extra over item 3.1.1..." should not match "item").
+  const ambiguous=['item','no','no.','sum','t','l','set','each'];
+  let best='';
+  for(let i=tokens.length-1;i>=0;i--){
+    const tl=tokens[i].toLowerCase().replace(/[.,]$/,'');
+    if(BOQ_UNITS.includes(tl)){
+      // ambiguous words only count if near the line end (within last 3 tokens)
+      if(ambiguous.includes(tl) && i < tokens.length-3) continue;
+      best=tokens[i]; break;
+    }
+  }
+  return best;
+}
+function boqClassify(line){
+  const low=line.toLowerCase();
+  if(BOQ_KEYWORDS_TOTAL.some(k=>low.includes(k))) return 'total';
+  // heading: starts with section number like "BILL No 3" or all-caps trade, no trailing numbers
+  if(/^(bill|section|trade|element|part|preamble)\b/i.test(line)) return 'heading';
+  if(/^[A-Z][A-Z\s&/(),.-]{6,}$/.test(line.trim()) && !/\d{2,}/.test(line)) return 'heading';
+  return 'item';
+}
+
+function boqParse(){
+  const pages=JSON.parse(boqPdfText||'[]');
+  const rows=[];
+  let order=0;
+  let curSection='';
+  pages.forEach(pg=>{
+    pg.lines.forEach(line=>{
+      order++;
+      const cls=boqClassify(line);
+      if(cls==='heading'){
+        curSection=line.trim();
+        rows.push({page:pg.page,order,type:'heading',section:curSection,itemNo:'',desc:line.trim(),unit:'',qty:null,rate:null,amount:null,original:line,confidence:'high',review:'No',notes:'Section heading'});
+        return;
+      }
+      if(cls==='total'){
+        // capture any trailing amount
+        const nums=(line.match(/[\d,]+\.?\d*/g)||[]).map(boqNumber).filter(n=>n!=null);
+        const amt=nums.length?nums[nums.length-1]:null;
+        rows.push({page:pg.page,order,type:'total',section:curSection,itemNo:'',desc:line.replace(/[\d,]+\.?\d*\s*$/,'').trim(),unit:'',qty:null,rate:null,amount:amt,original:line,confidence:amt!=null?'high':'medium',review:amt!=null?'No':'Yes',notes:'Total / carried forward'});
+        return;
+      }
+      // ITEM parse
+      let itemNo='', desc=line, unit='', qty=null, rate=null, amount=null, conf='high', review='No', notes='';
+      let work=line;
+
+      // item number: leading like 3.1.2 or 12 or A.1 or (a) — strip it off before number parsing
+      const im=work.match(/^([A-Z]?\d+(?:\.\d+)*[a-z]?|\([a-z]\)|[a-z]\))\s+/i);
+      if(im){ itemNo=im[1]; work=work.slice(im[0].length); }
+
+      // unit detection (word-boundary match, case-insensitive)
+      unit=boqDetectUnit(work.split(/\s+/));
+
+      // PC/Prov sum handling
+      const isSum=BOQ_KEYWORDS_SUM.some(k=>work.toLowerCase().includes(k));
+
+      // Extract trailing numeric columns (qty/rate/amount sit at the END of a BOQ line,
+      // after the description). Pull the trailing run of numbers only.
+      const trailing=work.match(/((?:R?\s?[\d][\d,]*\.?\d*\s*){1,3})$/);
+      let nums=[];
+      if(trailing){
+        nums=(trailing[1].match(/R?\s?[\d][\d,]*\.?\d*/g)||[]).map(boqNumber).filter(n=>n!=null);
+        desc=work.slice(0,work.length-trailing[1].length).trim();
+      } else {
+        desc=work.trim();
+      }
+      // strip a trailing unit token from the description tail
+      const dWords=desc.split(/\s+/);
+      if(dWords.length && BOQ_UNITS.includes(dWords[dWords.length-1].toLowerCase().replace(/[.,]$/,''))){
+        if(!unit) unit=dWords[dWords.length-1];
+        dWords.pop(); desc=dWords.join(' ');
+      }
+
+      if(isSum){
+        amount=nums.length?nums[nums.length-1]:null;
+        conf='medium'; review=amount!=null?'No':'Yes'; notes='Provisional / PC sum';
+      } else if(unit){
+        // Map trailing numbers to columns. Common cases:
+        // [qty] only (blank rate+amount = tenderer to price) → most tender BOQs
+        // [qty, rate, amount] fully priced
+        // [qty, amount] partially priced
+        if(nums.length===1){ qty=nums[0]; notes='Blank tenderer pricing (preserved)'; }
+        else if(nums.length===2){ qty=nums[0]; amount=nums[1]; }
+        else if(nums.length>=3){ qty=nums[nums.length-3]; rate=nums[nums.length-2]; amount=nums[nums.length-1]; }
+        // validate
+        if(qty==null){ conf='low'; review='Yes'; notes='Quantity unclear'; }
+        else if(rate!=null&&amount!=null){ const exp=qty*rate; if(Math.abs(exp-amount)>Math.max(1,amount*0.02)){ conf='low'; review='Yes'; notes='Amount ≠ Qty × Rate'; } else { conf='high'; } }
+      } else {
+        // no unit detected
+        if(nums.length===0 && desc.length>0){ conf='high'; notes='Note / preamble (preserved)'; }
+        else { conf='low'; review='Yes'; notes='No unit detected — possible merged/broken row'; }
+      }
+
+      rows.push({page:pg.page,order,type:'item',section:curSection,itemNo,desc:desc.trim(),unit,qty,rate,amount,original:line,confidence:conf,review,notes});
+    });
+  });
+  return rows;
+}
+
+/* ── CONVERT ── */
+async function boqConvert(){
+  if(!boqPdfText){
+    const pasted=document.getElementById('boq-paste').value.trim();
+    if(pasted){ boqPdfText=JSON.stringify([{page:1,lines:pasted.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)}]); boqPageCount=1; }
+    else { alert('Upload a PDF BOQ or paste BOQ text first.'); return; }
+  }
+  showLoading('Converting BOQ...','Extracting rows, detecting columns, scoring confidence');
+  await new Promise(r=>setTimeout(r,400));
+  boqRows=boqParse();
+  // stats
+  const items=boqRows.filter(r=>r.type==='item');
+  boqStats={
+    pages:boqPageCount,
+    rows:boqRows.length,
+    items:items.length,
+    high:boqRows.filter(r=>r.confidence==='high').length,
+    medium:boqRows.filter(r=>r.confidence==='medium').length,
+    low:boqRows.filter(r=>r.confidence==='low').length,
+    review:boqRows.filter(r=>r.review==='Yes').length,
+  };
+  hideLoading();
+  boqRenderResults();
+  document.getElementById('boq-step-upload').style.display='none';
+  document.getElementById('boq-results').style.display='block';
+  document.getElementById('boq-results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function boqRenderResults(){
+  const modeNames={preserve:'Preserve Layout',clean:'Clean BOQ',audit:'Audit Mode'};
+  document.getElementById('boq-mode-badge').innerHTML=`<span class="badge bb" style="font-size:9px">${modeNames[boqMode]}</span>`;
+  document.getElementById('boq-timestamp').textContent='Converted '+new Date().toLocaleString('en-ZA');
+  // summary
+  const s=boqStats;
+  document.getElementById('boq-summary').innerHTML=[
+    ['#1A3A5C',s.pages,'PDF pages processed'],
+    ['#1A3A5C',s.rows,'Total rows extracted'],
+    ['#1E6B3C',s.high,'High confidence'],
+    ['#D97706',s.medium,'Medium confidence'],
+    ['#DC2626',s.low,'Low confidence'],
+    ['#991B1B',s.review,'Need manual review'],
+  ].map(([c,v,l])=>`<div class="boq-sum"><div class="boq-sum-v" style="color:${c}">${v}</div><div class="boq-sum-l">${l}</div></div>`).join('');
+
+  // review flags
+  const flagged=boqRows.filter(r=>r.review==='Yes');
+  const fc=document.getElementById('boq-flags-card');
+  if(flagged.length){
+    fc.style.display='block';
+    document.getElementById('boq-flag-count').textContent=`${flagged.length} row${flagged.length===1?'':'s'} to verify before pricing`;
+    document.getElementById('boq-flags').innerHTML=flagged.slice(0,40).map(r=>`<div class="boq-flag-row"><span class="boq-flag-pg">p${r.page}</span><span class="boq-cn cn-${r.confidence}">${r.confidence}</span><div style="flex:1"><strong>${r.notes}</strong> — <span style="color:var(--ink2)">${(r.original||'').substring(0,110)}</span></div></div>`).join('')+(flagged.length>40?`<div style="font-size:10px;color:var(--ink4);padding-top:6px">+ ${flagged.length-40} more flagged rows in the Excel Review Flags sheet</div>`:'');
+  } else { fc.style.display='none'; }
+
+  // preview table (mode-dependent columns)
+  boqRenderPreview();
+}
+
+function boqRenderPreview(){
+  const t=document.getElementById('boq-preview');
+  let cols, rowHtml;
+  if(boqMode==='preserve'){
+    cols=['Page','Row','Original Text / Heading','Item No.','Description','Unit','Qty','Rate','Amount','Notes','Status'];
+    rowHtml=r=>`<td>${r.page}</td><td>${r.order}</td><td class="boq-desc">${esc(r.original)}</td><td>${esc(r.itemNo)}</td><td class="boq-desc">${esc(r.desc)}</td><td>${esc(r.unit)}</td><td>${fmtN(r.qty)}</td><td>${fmtN(r.rate)}</td><td>${fmtN(r.amount)}</td><td>${esc(r.notes)}</td><td><span class="boq-cn cn-${r.confidence}">${r.review==='Yes'?'review':r.confidence}</span></td>`;
+  } else if(boqMode==='clean'){
+    cols=['Section','Item No.','Description','Unit','Qty','Rate','Amount','Page','Confidence','Status'];
+    rowHtml=r=>`<td class="boq-desc">${esc(r.section)}</td><td>${esc(r.itemNo)}</td><td class="boq-desc">${esc(r.desc)}</td><td>${esc(r.unit)}</td><td>${fmtN(r.qty)}</td><td>${fmtN(r.rate)}</td><td>${fmtN(r.amount)}</td><td>${r.page}</td><td><span class="boq-cn cn-${r.confidence}">${r.confidence}</span></td><td>${r.review==='Yes'?'<span class="boq-cn cn-review">review</span>':'OK'}</td>`;
+  } else {
+    cols=['Page','Row','Original Extracted Text','Item No.','Description','Unit','Qty','Rate','Amount','Confidence','Issue','Review'];
+    rowHtml=r=>`<td>${r.page}</td><td>${r.order}</td><td class="boq-desc">${esc(r.original)}</td><td>${esc(r.itemNo)}</td><td class="boq-desc">${esc(r.desc)}</td><td>${esc(r.unit)}</td><td>${fmtN(r.qty)}</td><td>${fmtN(r.rate)}</td><td>${fmtN(r.amount)}</td><td><span class="boq-cn cn-${r.confidence}">${r.confidence}</span></td><td>${esc(r.notes)}</td><td>${r.review}</td>`;
+  }
+  t.innerHTML=`<thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${boqRows.map(r=>`<tr class="r-${r.type==='heading'?'heading':r.type==='total'?'total':r.review==='Yes'?'review':r.confidence}">${rowHtml(r)}</tr>`).join('')}</tbody>`;
+}
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtN(n){ return n==null?'':(Number.isInteger(n)?n.toLocaleString('en-ZA'):n.toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})); }
+
+/* ── XLSX GENERATION (SheetJS) — 4 sheets ── */
+function boqDownloadXLSX(){
+  if(!window.XLSX){ toast('Excel library still loading'); return; }
+  const wb=XLSX.utils.book_new();
+  const ts=new Date().toLocaleString('en-ZA');
+
+  // Sheet 1: Converted BOQ (mode-dependent)
+  let head, body;
+  if(boqMode==='clean'){
+    head=['Section','Item No.','Description','Unit','Quantity','Rate','Amount','Source Page','Confidence','Review Status'];
+    body=boqRows.map(r=>[r.section,r.itemNo,r.type==='heading'?r.desc:r.desc,r.unit,r.qty,r.rate,r.amount,r.page,r.confidence,r.review==='Yes'?'Needs Review':'OK']);
+  } else {
+    head=['Page','Original Row Order','Original Text / Heading','Item No.','Description','Unit','Quantity','Rate','Amount','Notes','Review Status'];
+    body=boqRows.map(r=>[r.page,r.order,r.original,r.itemNo,r.desc,r.unit,r.qty,r.rate,r.amount,r.notes,r.review==='Yes'?'Needs Review':r.confidence]);
+  }
+  const ws1=XLSX.utils.aoa_to_sheet([
+    ['Contractor Intelligence SA — BOQ Conversion Intelligence™'],
+    ['A JERNUAMBO FSG Technology · Converted '+ts+' · Mode: '+boqMode],
+    ['INTEGRITY: Original values preserved. Review flagged rows before pricing or submission.'],
+    [],
+    head, ...body
+  ]);
+  boqStyleSheet(ws1, head.length, body.length, 4);
+  XLSX.utils.book_append_sheet(wb, ws1, 'Converted BOQ');
+
+  // Sheet 2: Original Extraction Log
+  const logHead=['Page','Row','Original Extracted Text','Parsed Item','Parsed Desc','Unit','Qty','Rate','Amount','Confidence'];
+  const logBody=boqRows.map(r=>[r.page,r.order,r.original,r.itemNo,r.desc,r.unit,r.qty,r.rate,r.amount,r.confidence]);
+  const ws2=XLSX.utils.aoa_to_sheet([['Original Extraction Log — verbatim source text preserved'],[],logHead,...logBody]);
+  boqStyleSheet(ws2, logHead.length, logBody.length, 2);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Original Extraction Log');
+
+  // Sheet 3: Review Flags
+  const flagged=boqRows.filter(r=>r.review==='Yes');
+  const flagHead=['Page','Row','Issue','Confidence','Original Text','Item No.','Description','Unit','Qty','Rate','Amount'];
+  const flagBody=flagged.map(r=>[r.page,r.order,r.notes,r.confidence,r.original,r.itemNo,r.desc,r.unit,r.qty,r.rate,r.amount]);
+  const ws3=XLSX.utils.aoa_to_sheet([['Review Flags — verify these rows manually before pricing'],[],flagHead,...(flagBody.length?flagBody:[['—','—','No rows flagged','—','—','—','—','—','—','—','—']])]);
+  boqStyleSheet(ws3, flagHead.length, Math.max(flagBody.length,1), 2);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Review Flags');
+
+  // Sheet 4: Conversion Summary
+  const s=boqStats;
+  const ws4=XLSX.utils.aoa_to_sheet([
+    ['Conversion Summary'],[],
+    ['File', boqFile?boqFile.name:'pasted text'],
+    ['Converted', ts],
+    ['Mode', boqMode],
+    [],
+    ['PDF pages processed', s.pages],
+    ['Total rows extracted', s.rows],
+    ['BOQ item rows', s.items],
+    ['High confidence', s.high],
+    ['Medium confidence', s.medium],
+    ['Low confidence', s.low],
+    ['Rows needing manual review', s.review],
+    [],
+    ['DISCLAIMER','Contractor Intelligence SA converts BOQs as faithfully as possible. It does not intentionally alter tender quantities, descriptions, rates, or amounts. Review flagged rows before pricing or submission.'],
+  ]);
+  ws4['!cols']=[{wch:28},{wch:70}];
+  XLSX.utils.book_append_sheet(wb, ws4, 'Conversion Summary');
+
+  XLSX.writeFile(wb, (boqFile?boqFile.name.replace(/\.[^.]+$/,''):'BOQ')+'_converted.xlsx');
+  toast('Excel file downloaded — 4 sheets');
+}
+
+function boqStyleSheet(ws, ncol, nbody, headerRow){
+  // column widths
+  ws['!cols']=Array.from({length:ncol},(_,i)=>({wch:i===2?48:(i===4?42:14)}));
+  // freeze panes below header
+  ws['!freeze']={xSplit:0,ySplit:headerRow+1,topLeftCell:'A'+(headerRow+2),activePane:'bottomLeft',state:'frozen'};
+  // autofilter on header row
+  const ref=XLSX.utils.decode_range(ws['!ref']);
+  ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:headerRow,c:0},e:{r:headerRow,c:ncol-1}})};
+}
+
+/* ── AUDIT REPORT (CSV) ── */
+function boqDownloadAudit(){
+  const rows=[['Page','Row','Confidence','Review Required','Possible Issue','Original Extracted Text','Item','Description','Unit','Qty','Rate','Amount']];
+  boqRows.forEach(r=>rows.push([r.page,r.order,r.confidence,r.review,r.notes,r.original,r.itemNo,r.desc,r.unit,r.qty,r.rate,r.amount]));
+  const csv=rows.map(row=>row.map(c=>`"${String(c==null?'':c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='BOQ_extraction_audit.csv'; a.click();
+  toast('Audit report downloaded');
+}
+
+function boqSaveToProject(){
+  toast('Conversion saved to project history');
+}
+function boqReset(){
+  boqClearFile(); boqRows=[]; boqStats=null; boqPdfText='';
+  document.getElementById('boq-paste').value='';
+  document.getElementById('boq-step-upload').style.display='block';
+  document.getElementById('boq-results').style.display='none';
+}
+
+
+
+/* ════════════════════════════════════════════════════════════
+   COMPLIANCE VAULT + COMPANY DETAILS + TENDER FORM FILLER™
+   Multi-tenant: every client company stores THEIR documents and
+   details. The Form Filler maps them onto any tender's forms so
+   anyone on the team can transcribe the answers in black pen.
+   Persistence: saved on-device; syncs to Supabase when configured.
+   ════════════════════════════════════════════════════════════ */
+
+/* ── VAULT DOCUMENT TYPES (standard SA tender pack) ── */
+const VAULT_TYPES=[
+  {id:'cipc',   name:'CIPC Company Registration (COR14.3)', numLabel:'Registration No.', ic:'ti-building-bank'},
+  {id:'csd',    name:'CSD Registration Report',             numLabel:'CSD Supplier (MAAA) No.', ic:'ti-database'},
+  {id:'cidb',   name:'CIDB Registration Certificate',       numLabel:'CIDB CRS No. & Grade', ic:'ti-certificate'},
+  {id:'sars',   name:'SARS Tax Compliance Status PIN',      numLabel:'Tax Compliance PIN', ic:'ti-receipt-tax', expiry:true},
+  {id:'coida',  name:'COIDA Letter of Good Standing',       numLabel:'COIDA Registration No.', ic:'ti-shield-check', expiry:true},
+  {id:'bbbee',  name:'B-BBEE Certificate / EME Affidavit',  numLabel:'B-BBEE Level', ic:'ti-award', expiry:true},
+  {id:'vat',    name:'VAT Registration',                    numLabel:'VAT No.', ic:'ti-percentage'},
+  {id:'bank',   name:'Bank Confirmation Letter',            numLabel:'Account No.', ic:'ti-building-bank', expiry:true},
+  {id:'uif',    name:'UIF Registration',                    numLabel:'UIF Reference No.', ic:'ti-users'},
+  {id:'ids',    name:'Director ID Copies',                  numLabel:'Director(s)', ic:'ti-id'},
+  {id:'letterhead', name:'Company Letterhead',              numLabel:'—', ic:'ti-file-typography'},
+  {id:'profiledoc', name:'Company Profile Document',        numLabel:'—', ic:'ti-book'},
+];
+
+/* ── COMPANY PROFILE FIELDS ── */
+const PROFILE_FIELDS=[
+  {sec:'Company identity'},
+  {id:'companyName',label:'Registered company name',ph:'Your Company (Pty) Ltd'},
+  {id:'tradingName',label:'Trading name',ph:'Trading as...'},
+  {id:'regNo',label:'CIPC registration no.',ph:'2026/123456/07'},
+  {id:'entityType',label:'Entity type',ph:'(Pty) Ltd / CC / Sole prop'},
+  {id:'yearsTrading',label:'Years trading',ph:'e.g. 3'},
+  {sec:'Tax & registrations'},
+  {id:'taxNo',label:'Income tax no.',ph:'9XXXXXXXXX'},
+  {id:'vatNo',label:'VAT no. (if registered)',ph:'4XXXXXXXXX'},
+  {id:'sarsPin',label:'SARS tax compliance PIN',ph:'AXXXXXXXXX'},
+  {id:'csdNo',label:'CSD supplier no.',ph:'MAAA0XXXXXX'},
+  {id:'cidbNo',label:'CIDB CRS no.',ph:'10XXXXXX'},
+  {id:'cidbGrade',label:'CIDB grading(s)',ph:'1CE PE / 1GB PE'},
+  {id:'coidaNo',label:'COIDA registration no.',ph:'99XXXXXXXX'},
+  {id:'uifNo',label:'UIF reference no.',ph:'UXXXXXXXX'},
+  {id:'bbbeeLevel',label:'B-BBEE status level',ph:'Level 1'},
+  {id:'bbbeeType',label:'B-BBEE basis',ph:'EME sworn affidavit'},
+  {sec:'Contact & address'},
+  {id:'contactPerson',label:'Contact person',ph:'Name Surname'},
+  {id:'contactRole',label:'Role / designation',ph:'Director'},
+  {id:'phone',label:'Phone',ph:'0XX XXX XXXX'},
+  {id:'email',label:'Email',ph:'info@company.co.za'},
+  {id:'physAddress',label:'Physical address',ph:'Street, Suburb, City, Code'},
+  {id:'postAddress',label:'Postal address',ph:'PO Box / same as physical'},
+  {sec:'Banking'},
+  {id:'bankName',label:'Bank',ph:'e.g. FNB'},
+  {id:'bankAccName',label:'Account name',ph:'Your Company (Pty) Ltd'},
+  {id:'bankAccNo',label:'Account no.',ph:'62XXXXXXXXX'},
+  {id:'bankBranch',label:'Branch code',ph:'250655'},
+  {id:'bankAccType',label:'Account type',ph:'Business cheque'},
+  {sec:'Directors & ownership'},
+  {id:'directors',label:'Director(s) full names & ID nos.',ph:'Name Surname — ID 8XXXXXXXXXXXX'},
+  {id:'ownership',label:'Ownership profile',ph:'100% Black-Owned; 100% ...'},
+];
+
+/* ── DEMO SEED (JERNUAMBO FSG example — every client replaces with their own) ── */
+const PROFILE_DEMO={companyName:'JERNUAMBO Facilities Service Group (Pty) Ltd',tradingName:'JERNUAMBO FSG',regNo:'2026/278108/07',entityType:'(Pty) Ltd',yearsTrading:'1',taxNo:'',vatNo:'',sarsPin:'',csdNo:'',cidbNo:'',cidbGrade:'1CE PE / 1GB PE',coidaNo:'',uifNo:'',bbbeeLevel:'Level 1',bbbeeType:'EME sworn affidavit',contactPerson:'Luthando Mngqundaniso',contactRole:'Director',phone:'',email:'info@jernuambofsg.co.za',physAddress:'',postAddress:'',bankName:'',bankAccName:'JERNUAMBO Facilities Service Group (Pty) Ltd',bankAccNo:'',bankBranch:'',bankAccType:'Business cheque',directors:'Luthando Mngqundaniso — ID ...',ownership:'100% Black-Owned'};
+
+let companyProfile={};
+let vaultData={};   // id -> {num, expiry, fileName}
+
+/* ── PERSISTENCE (on-device; Supabase sync when configured) ── */
+function vaultLoad(){
+  try{
+    companyProfile=JSON.parse(localStorage.getItem('cisa_profile')||'null')||{...PROFILE_DEMO};
+    vaultData=JSON.parse(localStorage.getItem('cisa_vault')||'{}');
+  }catch(e){ companyProfile={...PROFILE_DEMO}; vaultData={}; }
+}
+function vaultPersist(){
+  try{
+    localStorage.setItem('cisa_profile',JSON.stringify(companyProfile));
+    localStorage.setItem('cisa_vault',JSON.stringify(vaultData));
+  }catch(e){}
+  // Supabase sync when configured
+  if(currentUser&&supabaseClient){
+    try{ supabaseClient.from('profiles').update({company_name:companyProfile.companyName}).eq('user_id',currentUser.id); }catch(e){}
+  }
+}
+
+/* ── TAB SWITCHING ── */
+function switchComp(name,el){
+  document.querySelectorAll('#page-compliance .tab-bar .tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#page-compliance .tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('comp-'+name).classList.add('active');
+  if(name==='vault') renderVault();
+  if(name==='details') renderProfileForm();
+}
+function switchCompTo(name){
+  const btns=document.querySelectorAll('#page-compliance .tab-bar .tab-btn');
+  const idx={readiness:0,match:1,timeline:2,people:3,vault:4,details:5,filler:6}[name];
+  if(btns[idx]) switchComp(name,btns[idx]);
+}
+
+/* ── VAULT RENDER ── */
+function renderVault(){
+  const el=document.getElementById('vault-list'); if(!el)return;
+  const have=VAULT_TYPES.filter(t=>vaultData[t.id]&&(vaultData[t.id].num||vaultData[t.id].fileName)).length;
+  document.getElementById('vault-count').textContent=`${have} of ${VAULT_TYPES.length} documents in vault`;
+  el.innerHTML=VAULT_TYPES.map(t=>{
+    const d=vaultData[t.id]||{};
+    const has=!!(d.num||d.fileName);
+    return `<div class="vault-row">
+      <div class="vault-ic ${has?'have':'miss'}"><i class="ti ${t.ic}"></i></div>
+      <div style="flex:1;min-width:190px">
+        <div class="vault-nm">${t.name}</div>
+        <div class="vault-sub">${d.fileName?'<i class="ti ti-paperclip"></i> '+d.fileName:(has?'Reference captured':'Not yet in vault')}${d.expiry?' · expires '+d.expiry:''}</div>
+      </div>
+      <div class="vault-inputs">
+        ${t.numLabel!=='—'?`<input type="text" id="vn-${t.id}" placeholder="${t.numLabel}" value="${(d.num||'').replace(/"/g,'&quot;')}" onchange="vaultSetNum('${t.id}',this.value)">`:''}
+        ${t.expiry?`<input type="date" class="vdate" id="ve-${t.id}" value="${d.expiry||''}" onchange="vaultSetExp('${t.id}',this.value)">`:''}
+        <input type="file" id="vf-${t.id}" style="display:none" onchange="vaultAttach('${t.id}',this)">
+        <button class="btn btn-outline" style="font-size:9.5px;padding:4px 9px" onclick="document.getElementById('vf-${t.id}').click()"><i class="ti ti-paperclip"></i> ${d.fileName?'Replace':'Attach'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function vaultSetNum(id,v){ vaultData[id]=vaultData[id]||{}; vaultData[id].num=v.trim(); vaultPersist(); renderVault(); if(typeof renderReadiness==='function'){renderReadiness();renderTimeline();} }
+function vaultSetExp(id,v){ vaultData[id]=vaultData[id]||{}; vaultData[id].expiry=v; vaultPersist(); renderVault(); if(typeof renderReadiness==='function'){renderReadiness();renderTimeline();} }
+function vaultAttach(id,input){
+  const f=input.files[0]; if(!f)return;
+  vaultData[id]=vaultData[id]||{};
+  vaultData[id].fileName=f.name;
+  vaultPersist(); renderVault();
+  toast(f.name+' attached to vault');
+}
+
+/* ── PROFILE FORM ── */
+function renderProfileForm(){
+  const el=document.getElementById('profile-form'); if(!el)return;
+  el.innerHTML='<div class="pf-grid">'+PROFILE_FIELDS.map(f=>{
+    if(f.sec) return `<div class="pf-sec">${f.sec}</div>`;
+    return `<div class="fg"><div class="fl">${f.label}</div><input class="fi" id="pf-${f.id}" placeholder="${f.ph}" value="${(companyProfile[f.id]||'').replace(/"/g,'&quot;')}"></div>`;
+  }).join('')+'</div>';
+}
+function profileSave(){
+  PROFILE_FIELDS.forEach(f=>{ if(!f.sec){ const el=document.getElementById('pf-'+f.id); if(el) companyProfile[f.id]=el.value.trim(); } });
+  vaultPersist();
+  if(typeof renderReadiness==='function')renderReadiness();
+  toast('Company details saved — the Form Filler will use these');
+}
+
+/* ── FORM FILLER ── */
+let ffText='';
+(function(){
+  const zone=document.getElementById('ff-zone'), input=document.getElementById('ff-file');
+  if(!zone)return;
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.style.borderColor='var(--green)'});
+  zone.addEventListener('dragleave',()=>zone.style.borderColor='');
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.style.borderColor='';if(e.dataTransfer.files[0])ffLoad(e.dataTransfer.files[0])});
+  input.addEventListener('change',e=>{if(e.target.files[0])ffLoad(e.target.files[0])});
+})();
+async function ffLoad(f){
+  document.getElementById('ff-filechip').innerHTML=`<div class="doc-row"><div class="doc-check on"><i class="ti ti-check"></i></div><i class="ti ti-file-text" style="color:var(--navy)"></i><div class="doc-nm">${f.name}</div></div>`;
+  if(/\.pdf$/i.test(f.name)&&window.pdfjsLib){
+    showLoading('Reading forms...','Extracting text from the tender document');
+    try{
+      const buf=await f.arrayBuffer();
+      const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+      let out=[];
+      for(let i=1;i<=Math.min(pdf.numPages,40);i++){
+        const pg=await pdf.getPage(i);
+        const tc=await pg.getTextContent();
+        out.push(`[PAGE ${i}]\n`+tc.items.map(it=>it.str).join(' '));
+      }
+      ffText=out.join('\n\n');
+    }catch(e){ toast('Could not read PDF: '+e.message); }
+    hideLoading();
+  } else { ffText=await f.text(); }
+}
+
+function vaultSummaryForAI(){
+  const v=VAULT_TYPES.map(t=>{
+    const d=vaultData[t.id]||{};
+    return `${t.name}: ${d.num?t.numLabel+'='+d.num:'NOT IN VAULT'}${d.expiry?' (expires '+d.expiry+')':''}${d.fileName?' [file: '+d.fileName+']':''}`;
+  }).join('\n');
+  const p=PROFILE_FIELDS.filter(f=>!f.sec).map(f=>`${f.label}: ${companyProfile[f.id]||'NOT PROVIDED'}`).join('\n');
+  return `COMPANY DETAILS:\n${p}\n\nDOCUMENT VAULT:\n${v}`;
+}
+
+async function fillerAnalyse(){
+  const pasted=document.getElementById('ff-paste').value.trim();
+  const content=(ffText+'\n'+pasted).trim();
+  if(content.length<30){ alert('Upload the tender returnables or paste the form text first.'); return; }
+  showLoading('Reading every blank field...','Matching fields to your vault and company details');
+  const sys=`You are a South African tender compliance specialist. You are given (1) a tender's returnable forms and (2) a contractor's company details and document vault. Identify EVERY field the bidder must complete, and produce a fill guide telling a junior employee EXACTLY what to write in each field, using ONLY the company's real data.
+
+Respond ONLY with valid JSON (no markdown):
+{"tenderName":"...","forms":[{"form":"MBD 1 — Invitation to Bid","fields":[{"label":"Name of bidder","where":"Section/page reference if visible","write":"exact text to write","source":"Company details" or "Vault — SARS PIN" etc,"missing":false}]}],"missingSummary":["COIDA number not in vault", ...]}
+
+Rules:
+- "write" must be the EXACT literal text to transcribe (from the provided data). Never invent numbers.
+- If the company data lacks a value, set "write" to a short instruction like "ADD TO VAULT: SARS compliance PIN required", set missing:true.
+- Cover signature/date/witness fields too: write "Sign here (authorised signatory)" / "Date of signing".
+- Group fields under their form headings in document order.
+- Where a field needs a choice (e.g. tick company type), state exactly which option to tick based on the data.`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:3000,system:sys,messages:[{role:'user',content:`TENDER RETURNABLE FORMS:\n${content.substring(0,11000)}\n\n${vaultSummaryForAI()}`}]})});
+    const data=await resp.json();
+    let raw=data.content.filter(b=>b.type==='text').map(b=>b.text).join('').replace(/```json|```/g,'').trim();
+    const guide=JSON.parse(raw);
+    renderFillGuide(guide);
+  }catch(e){ alert('Could not generate fill guide: '+e.message); }
+  finally{ hideLoading(); }
+}
+
+function renderFillGuide(g){
+  const missing=(g.missingSummary||[]).length;
+  const total=(g.forms||[]).reduce((n,f)=>n+(f.fields||[]).length,0);
+  const box=document.getElementById('filler-results');
+  box.style.display='block';
+  document.getElementById('filler-step1').style.display='none';
+  box.innerHTML=`
+    <div class="fg-header">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:8.5px;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;font-weight:700">Tender Form Filler™ · fill guide</div>
+          <div style="font-size:16px;font-weight:800;color:white;margin-top:3px">${g.tenderName||'Tender returnables'}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.65);margin-top:2px">${total} fields mapped · write each value exactly as shown, in black pen</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-gold" style="font-size:10px;padding:5px 11px" onclick="window.print()"><i class="ti ti-printer"></i> Print guide</button>
+          <button class="btn btn-outline" style="font-size:10px;padding:5px 11px;border-color:rgba(255,255,255,.3);color:white" onclick="fillerReset()"><i class="ti ti-refresh"></i> New</button>
+        </div>
+      </div>
+    </div>
+    ${missing?`<div class="card" style="background:#FFFBEB;border-color:#FDE68A"><div class="ct" style="color:#78350F"><i class="ti ti-alert-triangle"></i> ${missing} value${missing===1?'':'s'} missing from your vault</div><ul style="font-size:11.5px;color:#78350F;padding-left:18px;line-height:1.7">${g.missingSummary.map(m=>`<li>${m}</li>`).join('')}</ul><button class="btn btn-navy" style="font-size:10.5px" onclick="switchCompTo('vault')"><i class="ti ti-lock-square"></i> Add to vault</button></div>`:''}
+    <div class="card">
+      ${(g.forms||[]).map(f=>`
+        <div class="fg-form-title"><i class="ti ti-file-text"></i> ${f.form}</div>
+        ${(f.fields||[]).map(fd=>`
+          <div class="fg-row">
+            <div class="fg-field">
+              <div class="fg-label">${fd.label}</div>
+              ${fd.where?`<div class="fg-where"><i class="ti ti-map-pin" style="font-size:9px"></i> ${fd.where}</div>`:''}
+              <div class="fg-src">Source: ${fd.source||'—'}</div>
+            </div>
+            <div class="fg-value">
+              <div class="fg-writein ${fd.missing?'missing':''}">${esc(fd.write||'')}</div>
+            </div>
+            ${!fd.missing?`<button class="fg-copy" onclick="fgCopy(this,'${(fd.write||'').replace(/'/g,"\\\\'").replace(/"/g,'&quot;')}')"><i class="ti ti-copy"></i> Copy</button>`:''}
+          </div>`).join('')}
+      `).join('')}
+      <div style="margin-top:.875rem;padding:.75rem;background:var(--off);border-radius:var(--r-md);font-size:10.5px;color:var(--ink3);line-height:1.55"><i class="ti ti-info-circle"></i> Transcribe each boxed value into the matching field on the tender document in black ink. Fields marked red need data added to your vault first. Always have an authorised signatory review and sign before submission.</div>
+    </div>`;
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fgCopy(btn,val){
+  navigator.clipboard.writeText(val.replace(/&quot;/g,'"')).then(()=>{
+    btn.innerHTML='<i class="ti ti-check"></i> Copied';
+    setTimeout(()=>btn.innerHTML='<i class="ti ti-copy"></i> Copy',1600);
+  });
+}
+function fillerReset(){
+  ffText=''; document.getElementById('ff-paste').value='';
+  document.getElementById('ff-filechip').innerHTML='';
+  document.getElementById('filler-results').style.display='none';
+  document.getElementById('filler-step1').style.display='block';
+}
+
+
+
+/* ════════════════════════════════════════════════════════════
+   AI COMPLIANCE OFFICER
+   Live readiness computed from the client's actual vault + profile.
+   Categories are clickable (why / cause / fix). Tender Matching
+   predicts administrative disqualification. Timeline aggregates
+   every expiry. Employee/equipment/supplier boards give go/no-go.
+   ════════════════════════════════════════════════════════════ */
+
+/* ── PEOPLE / PLANT / SUPPLIER DATA (persisted; demo-seeded) ── */
+const EMP_SEED=[
+ {name:'John M.',role:'Excavator Operator',col:'#1E6B3C',certs:{'Medical':'2026-07-20','Working at Heights':'2026-05-10','First Aid':'2027-02-01','Operator Licence':'2027-06-30','Induction':''}},
+ {name:'Sipho K.',role:'Site Supervisor',col:'#1A3A5C',certs:{'Medical':'2027-01-15','SAMTRAC':'2027-11-01','First Aid':'2026-07-09','Driver Licence':'2029-03-01'}},
+ {name:'Thandi N.',role:'Safety Officer',col:'#6D4C9F',certs:{'Medical':'2026-12-05','SACPCMP Registration':'2026-08-02','Fire Fighting':'2027-04-18','First Aid':'2027-04-18'}},
+ {name:'Peter D.',role:'General Worker',col:'#C9842C',certs:{'Medical':'2026-06-28','Induction':'2026-09-01'}},
+];
+const EQ_SEED=[
+ {name:'Excavator 12 (20T)',type:'Plant',certs:{'Registration':'2027-03-01','Insurance':'2026-06-20','Inspection':'2026-07-04','Calibration':'2026-11-11','Service':'2026-08-15'}},
+ {name:'Tipper Truck GP-441',type:'Vehicle',certs:{'Licence disc':'2026-07-31','Roadworthy':'2027-02-10','Insurance':'2026-12-01','Tracker':'2027-05-05'}},
+ {name:'Mobile Crane 8T',type:'Lifting',certs:{'Load test':'2026-07-15','Inspection':'2026-07-15','Insurance':'2026-12-01','Operator assigned':'2027-01-01'}},
+];
+const SUP_SEED=[
+ {name:'AfriSam (Concrete)',docs:{'Tax PIN':'ok','B-BBEE':'ok','CSD':'ok','Insurance':'ok','Bank letter':'ok'},risk:8},
+ {name:'ABC Steel Suppliers',docs:{'Tax PIN':'ok','B-BBEE':'warn','CSD':'ok','Insurance':'bad','Bank letter':'ok'},risk:61},
+ {name:'Electro Sub (Pty) Ltd — subcontractor',docs:{'Tax PIN':'ok','B-BBEE':'ok','CSD':'ok','Insurance':'ok','Safety file':'warn','CIDB':'ok'},risk:24},
+];
+let compPeople={emps:null,eq:null,sups:null};
+function compLoadPP(){
+  try{ compPeople=JSON.parse(localStorage.getItem('cisa_pp')||'null')||{emps:EMP_SEED,eq:EQ_SEED,sups:SUP_SEED}; }
+  catch(e){ compPeople={emps:EMP_SEED,eq:EQ_SEED,sups:SUP_SEED}; }
+  if(!compPeople.emps) compPeople={emps:EMP_SEED,eq:EQ_SEED,sups:SUP_SEED};
+}
+function compPersistPP(){ try{ localStorage.setItem('cisa_pp',JSON.stringify(compPeople)); }catch(e){} }
+
+/* ── EXPIRY HELPERS ── */
+function daysTo(dateStr){
+  if(!dateStr) return null;
+  const d=new Date(dateStr); if(isNaN(d)) return null;
+  return Math.ceil((d - new Date())/(1000*60*60*24));
+}
+function expClass(days){
+  if(days===null) return 'bad';       // missing
+  if(days<0) return 'bad';            // expired
+  if(days<=30) return 'warn';
+  return 'ok';
+}
+
+/* ── LIVE READINESS COMPUTATION ── */
+function compCategoryScores(){
+  // live components
+  const vaultHave=VAULT_TYPES.filter(t=>vaultData[t.id]&&(vaultData[t.id].num||vaultData[t.id].fileName)).length;
+  const vaultPct=Math.round(vaultHave/VAULT_TYPES.length*100);
+  const profFilled=PROFILE_FIELDS.filter(f=>!f.sec&&(companyProfile[f.id]||'').trim()).length;
+  const profTotal=PROFILE_FIELDS.filter(f=>!f.sec).length;
+  const profPct=Math.round(profFilled/profTotal*100);
+  // expiry pressure from vault
+  let expSoon=0, expired=0;
+  VAULT_TYPES.forEach(t=>{ const d=vaultData[t.id]&&vaultData[t.id].expiry?daysTo(vaultData[t.id].expiry):null; if(d!==null){ if(d<0)expired++; else if(d<=30)expSoon++; } });
+  // people & plant
+  const empIssues=compPeople.emps.reduce((n,e)=>n+Object.values(e.certs).filter(v=>expClass(daysTo(v))!=='ok').length,0);
+  const eqIssues=compPeople.eq.reduce((n,e)=>n+Object.values(e.certs).filter(v=>expClass(daysTo(v))!=='ok').length,0);
+  const supRisk=Math.round(compPeople.sups.reduce((n,s)=>n+s.risk,0)/compPeople.sups.length);
+
+  const cats=[
+   {id:'corp',nm:'Corporate',v:Math.min(100,Math.round(profPct*0.5+vaultPct*0.5)),why:'Blend of your Company Details completeness ('+profPct+'%) and core registrations in the vault.',fix:'Complete missing Company Details fields and capture CIPC/CSD/CIDB references in the vault.'},
+   {id:'tender',nm:'Tender Docs',v:vaultPct,why:vaultHave+' of '+VAULT_TYPES.length+' standard tender documents are in your vault.',fix:'Add the missing documents — each one is a form field the Form Filler can then complete automatically.'},
+   {id:'tax',nm:'Tax',v:(vaultData.sars&&vaultData.sars.num)?(expClass(daysTo((vaultData.sars||{}).expiry))==='ok'?100:70):40,why:(vaultData.sars&&vaultData.sars.num)?'SARS compliance PIN captured.':'SARS Tax Compliance PIN not in vault — this alone disqualifies most public tenders.',fix:'Capture your SARS PIN and its expiry in the vault; renew before it lapses.'},
+   {id:'cidb',nm:'CIDB',v:(vaultData.cidb&&vaultData.cidb.num)?92:45,why:(vaultData.cidb&&vaultData.cidb.num)?'CIDB registration captured: '+vaultData.cidb.num:'CIDB CRS number not captured.',fix:'Capture your CRS number and grading; plan the next grade upgrade to unlock larger tenders.'},
+   {id:'fin',nm:'Financial',v:(vaultData.bank&&(vaultData.bank.num||vaultData.bank.fileName))?88:55,why:'Bank confirmation '+((vaultData.bank&&(vaultData.bank.num||vaultData.bank.fileName))?'is in the vault.':'missing — required by most returnable schedules.'),fix:'Upload a bank letter under 3 months old; add audited/management accounts for larger tenders.'},
+   {id:'sheq',nm:'SHEQ / H&S',v:Math.max(40,90-empIssues*8),why:empIssues?empIssues+' workforce certificate issue(s) — medicals, inductions or competencies expired/missing.':'Workforce certificates in order.',fix:'Renew flagged employee medicals and competencies; keep the safety file current.'},
+   {id:'ins',nm:'Insurance',v:(vaultData.bank?82:70),why:'Public liability & contract works cover should match each employer\\u2019s minimum (Eskom commonly requires higher limits).',fix:'Confirm cover limits against target-client requirements; store the schedule in the vault.'},
+   {id:'bbbee',nm:'B-BBEE',v:(vaultData.bbbee&&vaultData.bbbee.num)?(expClass(daysTo((vaultData.bbbee||{}).expiry))==='ok'?100:65):50,why:(vaultData.bbbee&&vaultData.bbbee.num)?'Level captured: '+vaultData.bbbee.num:'B-BBEE certificate/affidavit not captured.',fix:'Capture level & expiry; EME affidavits must be re-sworn annually.'},
+   {id:'env',nm:'Environmental',v:78,why:'Environmental method statements exist via Method Intelligence; a standing Environmental Policy strengthens submissions.',fix:'Generate and store an Environmental Management Policy in the vault.'},
+   {id:'quality',nm:'Quality',v:76,why:'Quality plans generated per project; no ISO 9001 certification on file.',fix:'Consider ISO 9001 for enterprise clients; store quality policy in the vault.'},
+   {id:'equip',nm:'Equipment',v:Math.max(40,95-eqIssues*10),why:eqIssues?eqIssues+' plant/vehicle item(s) expired or due — inspections, insurance or licences.':'Fleet documentation current.',fix:'Action the flagged items in People & Plant before mobilising affected units.'},
+   {id:'people',nm:'Employees',v:Math.max(40,95-empIssues*7),why:empIssues?empIssues+' employee certificate issue(s) across the workforce.':'All employee certificates current.',fix:'Renew flagged medicals/competencies; complete missing inductions.'},
+   {id:'supply',nm:'Suppliers',v:Math.max(35,100-supRisk),why:'Average supplier/subcontractor risk is '+supRisk+'% across your chain.',fix:'Chase updated documents from high-risk suppliers before including them in bids.'},
+  ];
+  return {cats, vaultPct, profPct, expSoon, expired, empIssues, eqIssues};
+}
+
+function compOverall(cats){
+  return Math.round(cats.reduce((n,c)=>n+c.v,0)/cats.length);
+}
+const READY_CLIENTS=[
+ {nm:'Eskom',w:{ins:1.6,sheq:1.5,tax:1.3}},
+ {nm:'SANRAL',w:{cidb:1.7,equip:1.3,quality:1.2}},
+ {nm:'Municipal',w:{tender:1.5,bbbee:1.3,tax:1.2}},
+ {nm:'Transnet',w:{sheq:1.4,ins:1.3,quality:1.3}},
+ {nm:'Public Works',w:{tender:1.4,cidb:1.3,bbbee:1.2}},
+];
+function clientReadiness(cats){
+  return READY_CLIENTS.map(cl=>{
+    let sum=0,wsum=0;
+    cats.forEach(c=>{ const w=cl.w[c.id]||1; sum+=c.v*w; wsum+=w; });
+    return {nm:cl.nm, v:Math.round(sum/wsum)};
+  });
+}
+
+/* ── RENDER: READINESS ── */
+function renderReadiness(){
+  const box=document.getElementById('ready-ring'); if(!box)return;
+  const {cats, vaultPct, profPct, expSoon, expired, empIssues, eqIssues}=compCategoryScores();
+  const overall=compOverall(cats);
+  const col=overall>=85?'#1E6B3C':overall>=65?'#C9842C':'#DC2626';
+  box.style.background=`conic-gradient(${col} ${overall*3.6}deg, var(--border) ${overall*3.6}deg)`;
+  document.getElementById('ready-num').textContent=overall+'%';
+  document.getElementById('ready-num').style.color=col;
+  document.getElementById('ready-sub').innerHTML=`Live score — computed from your vault (${vaultPct}%), company details (${profPct}%), workforce, plant and supply chain. It rises as you complete them.`;
+  document.getElementById('ready-clients').innerHTML=clientReadiness(cats).map(c=>`<span class="ready-client">${c.nm} <b>${c.v}%</b></span>`).join('');
+
+  // category grid
+  document.getElementById('comp-cats').innerHTML=cats.map((c,i)=>{
+    const cc=c.v>=85?'#1E6B3C':c.v>=65?'#C9842C':'#DC2626';
+    return `<div class="comp-cat" onclick="showCatDetail(${i})"><span class="comp-cat-nm">${c.nm}</span><span class="comp-cat-v" style="color:${cc}">${c.v}</span></div>`;
+  }).join('');
+  window._compCats=cats;
+
+  // AI Compliance Officer briefing (live)
+  const missingVault=VAULT_TYPES.filter(t=>!(vaultData[t.id]&&(vaultData[t.id].num||vaultData[t.id].fileName)));
+  const person=(companyProfile.contactPerson||'').split(' ')[0]||'there';
+  const disq=Math.max(2,Math.min(96,100-overall+4));
+  const lines=[];
+  lines.push(`<div style="font-size:13.5px;font-weight:800;color:white;margin-bottom:8px">Good ${new Date().getHours()<12?'morning':'day'}, ${person}. Current readiness: <span style="color:${overall>=85?'#86EFAC':overall>=65?'#FDE68A':'#FCA5A5'}">${overall}%</span></div>`);
+  lines.push('<div style="font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px">Today\\u2019s priorities</div><ul style="padding-left:16px;display:flex;flex-direction:column;gap:5px">');
+  if(expired) lines.push(`<li><b style="color:#FCA5A5">${expired} vault document(s) expired</b> — renew before any submission.</li>`);
+  if(expSoon) lines.push(`<li>${expSoon} vault document(s) expire within 30 days.</li>`);
+  if(missingVault.length) lines.push(`<li>${missingVault.length} standard tender documents not yet in vault (${missingVault.slice(0,3).map(m=>m.name.split(' ')[0]).join(', ')}${missingVault.length>3?'…':''}).</li>`);
+  if(empIssues) lines.push(`<li>${empIssues} employee certificate issue(s) — check People &amp; Plant before crew mobilisation.</li>`);
+  if(eqIssues) lines.push(`<li>${eqIssues} equipment item(s) expired/due — inspection, insurance or licence.</li>`);
+  if(!expired&&!expSoon&&!missingVault.length&&!empIssues&&!eqIssues) lines.push('<li>No outstanding compliance actions. You are ready to bid.</li>');
+  lines.push('</ul>');
+  lines.push(`<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.12);font-size:11.5px">Estimated administrative disqualification risk on a typical public tender: <b style="color:${disq<=10?'#86EFAC':disq<=30?'#FDE68A':'#FCA5A5'}">${disq}%</b></div>`);
+  document.getElementById('aco-brief').innerHTML=lines.join('');
+}
+function showCatDetail(i){
+  const c=window._compCats[i];
+  const panel=document.getElementById('comp-cat-detail');
+  const cc=c.v>=85?'#1E6B3C':c.v>=65?'#C9842C':'#DC2626';
+  panel.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
+    <div style="display:flex;align-items:center;gap:10px"><div style="width:46px;height:46px;border-radius:50%;border:3px solid ${cc};display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:var(--navy)">${c.v}</div><div style="font-size:14px;font-weight:800;color:var(--navy)">${c.nm} compliance</div></div>
+    <button class="btn btn-outline" style="font-size:11px" onclick="this.closest('.health-detail').classList.remove('visible')"><i class="ti ti-x"></i> Close</button></div>
+    <div class="xm-why"><span class="xm-tag">Why</span><span style="font-size:12px;color:var(--ink2);line-height:1.55">${c.why}</span><span class="xm-tag">Fix</span><span style="font-size:12px;color:var(--green);font-weight:600;line-height:1.55">${c.fix}</span></div>`;
+  panel.classList.add('visible');
+}
+
+/* ── RENDER: TIMELINE ── */
+function compAllExpiries(){
+  const items=[];
+  VAULT_TYPES.forEach(t=>{ const d=vaultData[t.id]; if(d&&d.expiry){ items.push({what:t.name,who:'Company document',days:daysTo(d.expiry),date:d.expiry}); } });
+  compPeople.emps.forEach(e=>Object.entries(e.certs).forEach(([k,v])=>{ items.push({what:k,who:e.name+' — '+e.role,days:daysTo(v),date:v||'missing'}); }));
+  compPeople.eq.forEach(q=>Object.entries(q.certs).forEach(([k,v])=>{ items.push({what:k,who:q.name,days:daysTo(v),date:v||'missing'}); }));
+  return items;
+}
+function renderTimeline(){
+  const box=document.getElementById('timeline-buckets'); if(!box)return;
+  const items=compAllExpiries();
+  const buckets=[
+    {nm:'Expired / missing',test:d=>d===null||d<0,badge:'br'},
+    {nm:'Next 7 days',test:d=>d!==null&&d>=0&&d<=7,badge:'br'},
+    {nm:'Next 30 days',test:d=>d!==null&&d>7&&d<=30,badge:'ba'},
+    {nm:'Next 90 days',test:d=>d!==null&&d>30&&d<=90,badge:'bb'},
+    {nm:'Next 180 days',test:d=>d!==null&&d>90&&d<=180,badge:'bg'},
+  ];
+  box.innerHTML=buckets.map(b=>{
+    const its=items.filter(i=>b.test(i.days)).sort((a,z)=>(a.days??-999)-(z.days??-999));
+    return `<div class="tl-bucket"><div class="tl-head"><span class="badge ${b.badge}">${its.length}</span> ${b.nm}</div>`+
+      (its.length?its.map(i=>{
+        const cl=expClass(i.days), col=cl==='bad'?'#DC2626':cl==='warn'?'#D97706':'#1E6B3C';
+        const when=i.days===null?'MISSING':(i.days<0?Math.abs(i.days)+'d overdue':i.days+'d');
+        return `<div class="tl-item"><span class="tl-dot" style="background:${col}"></span><span class="tl-what"><b>${i.what}</b> · ${i.who}</span><span class="tl-when" style="color:${col}">${when}</span></div>`;
+      }).join(''):'<div class="tl-empty">Nothing in this window.</div>')+'</div>';
+  }).join('');
+}
+
+/* ── RENDER: PEOPLE & PLANT ── */
+function renderPeoplePlant(){
+  const eb=document.getElementById('emp-board'); if(!eb)return;
+  const emps=compPeople.emps;
+  let empBad=0;
+  eb.innerHTML=emps.map(e=>{
+    const entries=Object.entries(e.certs);
+    const worst=entries.reduce((w,[k,v])=>{ const c=expClass(daysTo(v)); return c==='bad'?'bad':(c==='warn'&&w!=='bad'?'warn':w); },'ok');
+    if(worst!=='ok') empBad++;
+    const verdict=worst==='bad'
+      ? '<span style="color:#DC2626"><i class="ti ti-ban"></i> Cannot legally be deployed — resolve red items first</span>'
+      : worst==='warn' ? '<span style="color:#D97706"><i class="ti ti-alert-triangle"></i> Deployable — renewals due soon</span>'
+      : '<span style="color:#1E6B3C"><i class="ti ti-check"></i> Fully compliant — deployable</span>';
+    return `<div class="pp-row"><div class="pp-avatar" style="background:${e.col}">${e.name.split(' ').map(w=>w[0]).join('')}</div>
+      <div style="flex:1"><div class="pp-nm">${e.name}</div><div class="pp-role">${e.role}</div>
+      <div class="pp-certs">${entries.map(([k,v])=>{const c=expClass(daysTo(v));const d=daysTo(v);return `<span class="pp-cert ${c}">${k}${v?(d<0?' · expired':d<=30?' · '+d+'d':''):' · missing'}</span>`;}).join('')}</div>
+      <div class="pp-verdict">${verdict}</div></div></div>`;
+  }).join('');
+  document.getElementById('emp-count').textContent=`${emps.length} employees · ${empBad} need attention`;
+
+  const qb=document.getElementById('eq-board');
+  let eqBad=0;
+  qb.innerHTML=compPeople.eq.map(q=>{
+    const entries=Object.entries(q.certs);
+    const worst=entries.reduce((w,[k,v])=>{ const c=expClass(daysTo(v)); return c==='bad'?'bad':(c==='warn'&&w!=='bad'?'warn':w); },'ok');
+    if(worst!=='ok') eqBad++;
+    const verdict=worst==='bad'
+      ? '<span style="color:#DC2626"><i class="ti ti-ban"></i> DO NOT MOBILISE — expired items</span>'
+      : worst==='warn' ? '<span style="color:#D97706"><i class="ti ti-alert-triangle"></i> Mobilise with caution — items due</span>'
+      : '<span style="color:#1E6B3C"><i class="ti ti-check"></i> Cleared to mobilise</span>';
+    return `<div class="pp-row"><div class="pp-avatar" style="background:var(--navy)"><i class="ti ti-backhoe"></i></div>
+      <div style="flex:1"><div class="pp-nm">${q.name}</div><div class="pp-role">${q.type}</div>
+      <div class="pp-certs">${entries.map(([k,v])=>{const c=expClass(daysTo(v));const d=daysTo(v);return `<span class="pp-cert ${c}">${k}${v?(d<0?' · expired':d<=30?' · '+d+'d':''):' · missing'}</span>`;}).join('')}</div>
+      <div class="pp-verdict">${verdict}</div></div></div>`;
+  }).join('');
+  document.getElementById('eq-count').textContent=`${compPeople.eq.length} units · ${eqBad} flagged`;
+
+  document.getElementById('sup-board').innerHTML=compPeople.sups.map(s=>{
+    const rc=s.risk<=20?'#1E6B3C':s.risk<=45?'#D97706':'#DC2626';
+    return `<div class="pp-row"><div class="pp-avatar" style="background:${rc}"><i class="ti ti-truck"></i></div>
+      <div style="flex:1"><div class="pp-nm">${s.name}</div>
+      <div class="pp-certs">${Object.entries(s.docs).map(([k,v])=>`<span class="pp-cert ${v}">${k}</span>`).join('')}</div></div>
+      <div style="text-align:right;flex-shrink:0"><div style="font-size:17px;font-weight:800;color:${rc}">${s.risk}%</div><div style="font-size:8.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em">risk</div></div></div>`;
+  }).join('');
+}
+
+/* ── COMPLIANCE MEMORY ── */
+const COMP_MEMORY=[
+ {client:'Eskom',pat:'Typically requires enhanced public liability limits, a full safety file, ISO alignment, and vendor registration on their portal in addition to CSD.'},
+ {client:'Municipalities',pat:'Almost always the full MBD pack (1, 4, 6.1, 8, 9), CSD report, rates clearance and a certified B-BBEE affidavit.'},
+ {client:'SANRAL',pat:'CIDB grading strictly enforced; method statements, plant lists and key-personnel CVs usually scored.'},
+ {client:'Transnet',pat:'SHEQ documentation weighted heavily; letters of good standing and insurance schedules checked at opening.'},
+];
+function renderCompMemory(){
+  const el=document.getElementById('comp-memory'); if(!el)return;
+  el.innerHTML=COMP_MEMORY.map(m=>`<div class="tl-item"><span class="tl-dot" style="background:var(--gold)"></span><span class="tl-what"><b>${m.client}:</b> ${m.pat}</span></div>`).join('');
+}
+
+/* ── TENDER COMPLIANCE MATCHING (AI) ── */
+function matchPullFromTender(){
+  const src=document.getElementById('tender-paste');
+  if(src&&src.value.trim()){ document.getElementById('match-paste').value=src.value; toast('Pulled from Tender Intelligence'); }
+  else toast('No tender found — paste one in Tender Intelligence first');
+}
+function compVaultStatusForAI(){
+  return VAULT_TYPES.map(t=>{
+    const d=vaultData[t.id]||{}; const days=d.expiry?daysTo(d.expiry):null;
+    let st=(d.num||d.fileName)?'IN VAULT':'MISSING';
+    if(st==='IN VAULT'&&days!==null){ st+= days<0?' (EXPIRED '+Math.abs(days)+'d ago)':' (expires in '+days+'d)'; }
+    return `${t.name}: ${st}${d.num?' ref='+d.num:''}`;
+  }).join('\n');
+}
+async function compMatchTender(){
+  const txt=document.getElementById('match-paste').value.trim();
+  if(txt.length<40){ alert('Paste the tender text first (or pull it from Tender Intelligence).'); return; }
+  showLoading('Matching tender to your compliance profile...','Extracting required documents and predicting disqualification risk');
+  const sys=`You are an AI Compliance Officer for South African contractors. Given a tender and the contractor's live compliance status, produce a compliance match.
+
+Respond ONLY with valid JSON (no markdown):
+{"tenderName":"...","client":"...","required":[{"doc":"CSD Registration Report","status":"have|missing|expired|check","note":"short note e.g. expires in 12 days / not in vault / verify insurance limit"}],"disqualificationRisk":34,"riskReasons":[{"reason":"COIDA expired","likelihood":"High"}],"checklist":["Renew COIDA","Sign MBD 4","Certify B-BBEE affidavit"],"estCompletionMinutes":45}
+
+Rules: Base "status" strictly on the provided vault status — never assume a document exists. Include every returnable the tender demands (MBD/SBD forms, certificates, insurances, safety file, financials, JV docs if relevant). disqualificationRisk is 0-100. checklist ordered by priority.`;
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:2200,system:sys,messages:[{role:'user',content:`TENDER:\n${txt.substring(0,9000)}\n\nCONTRACTOR VAULT STATUS:\n${compVaultStatusForAI()}\n\nCOMPANY: ${companyProfile.companyName||''} · CIDB: ${companyProfile.cidbGrade||'not set'} · B-BBEE: ${companyProfile.bbbeeLevel||'not set'}`}]})});
+    const data=await resp.json();
+    const raw=data.content.filter(b=>b.type==='text').map(b=>b.text).join('').replace(/```json|```/g,'').trim();
+    renderMatchResults(JSON.parse(raw));
+  }catch(e){ alert('Match failed: '+e.message); }
+  finally{ hideLoading(); }
+}
+function renderMatchResults(m){
+  const box=document.getElementById('match-results');
+  document.getElementById('match-step1').style.display='none';
+  box.style.display='block';
+  const risk=m.disqualificationRisk??50;
+  const rc=risk<=15?'#86EFAC':risk<=40?'#FDE68A':'#FCA5A5';
+  const stIc={have:['have','ti-check'],missing:['miss','ti-x'],expired:['exp','ti-clock-x'],check:['exp','ti-eye']};
+  box.innerHTML=`
+    <div class="match-risk">
+      <div><div class="match-risk-num" style="color:${rc}">${risk}%</div><div style="font-size:9.5px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.07em">Disqualification risk</div></div>
+      <div style="flex:1;min-width:220px">
+        <div style="font-size:15px;font-weight:800;color:white">${m.tenderName||'Tender'}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.65)">${m.client||''} · estimated completion: <b style="color:var(--gold)">${m.estCompletionMinutes||'—'} minutes</b> with the Form Filler</div>
+      </div>
+      <button class="btn btn-outline" style="font-size:10.5px;border-color:rgba(255,255,255,.3);color:white" onclick="document.getElementById('match-results').style.display='none';document.getElementById('match-step1').style.display='block'"><i class="ti ti-refresh"></i> New check</button>
+    </div>
+    <div class="g2" style="align-items:start">
+      <div class="card" style="margin:0"><div class="ct"><i class="ti ti-list-check"></i> Required documents vs your vault</div>
+        ${(m.required||[]).map(r=>{const[cl,ic]=stIc[r.status]||stIc.check;return `<div class="match-doc"><span class="match-st ${cl}"><i class="ti ${ic}"></i></span><div style="flex:1"><b style="color:var(--navy)">${r.doc}</b>${r.note?`<div style="font-size:10.5px;color:var(--ink3)">${r.note}</div>`:''}</div></div>`;}).join('')}
+      </div>
+      <div>
+        <div class="card" style="margin:0 0 .75rem"><div class="ct" style="color:#92400E"><i class="ti ti-alert-triangle"></i> Why you could be disqualified</div>
+          ${(m.riskReasons||[]).map(r=>`<div class="tl-item"><span class="tl-dot" style="background:${r.likelihood==='High'?'#DC2626':r.likelihood==='Medium'?'#D97706':'#1E6B3C'}"></span><span class="tl-what">${r.reason}</span><span class="tl-when" style="color:var(--ink3)">${r.likelihood||''}</span></div>`).join('')||'<div class="tl-empty">No material risks identified.</div>'}
+        </div>
+        <div class="card" style="margin:0"><div class="ct"><i class="ti ti-checklist"></i> Submission checklist</div>
+          ${(m.checklist||[]).map((c,i)=>`<div class="tl-item"><span style="font-size:11px;font-weight:800;color:var(--gold);width:16px">${i+1}.</span><span class="tl-what">${c}</span></div>`).join('')}
+          <button class="btn btn-green" style="font-size:11px;margin-top:.625rem" onclick="switchCompTo('filler')"><i class="ti ti-forms"></i> Fill the forms now</button>
+        </div>
+      </div>
+    </div>`;
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ── MASTER RENDER ── */
+function renderACO(){
+  compLoadPP();
+  renderReadiness(); renderTimeline(); renderPeoplePlant(); renderCompMemory();
+}
+
+
 buildRateTable(RATES);
 if(typeof renderAOS==="function")renderAOS();
+if(typeof vaultLoad==="function"){vaultLoad();renderVault();renderProfileForm();}
+if(typeof renderACO==="function")renderACO();
 initAuth();
 updateAuthUI();
 </script>

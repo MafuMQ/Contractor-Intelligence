@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, where } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+
+const COMPANY_ID = 'default_company';
 
 const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
   if (!isOpen) return null;
@@ -43,9 +46,22 @@ export default function Pipeline() {
 
   const fetchPipeline = async () => {
     try {
-      const { data, error } = await supabase.from('project_pipeline').select('*, tenders(*)');
-      if (error) throw error;
-      setProjects(data || []);
+      const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+      const pipelineSnap = await getDocs(pipelineRef);
+      const pipelineData = [];
+      pipelineSnap.forEach(doc => pipelineData.push({ id: doc.id, ...doc.data() }));
+      
+      const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+      const tendersSnap = await getDocs(tendersRef);
+      const tendersMap = {};
+      tendersSnap.forEach(doc => tendersMap[doc.id] = { id: doc.id, ...doc.data() });
+      
+      const projectsData = pipelineData.map(p => ({
+        ...p,
+        tenders: tendersMap[p.tender_id] || null
+      }));
+      
+      setProjects(projectsData);
     } catch(err) {
       console.error(err);
     } finally {
@@ -71,7 +87,8 @@ export default function Pipeline() {
 
     // DB update
     try {
-      await supabase.from('project_pipeline').update({ stage: newStage }).eq('id', id);
+      const pRef = doc(db, 'companies', COMPANY_ID, 'project_pipeline', id);
+      await updateDoc(pRef, { stage: newStage });
     } catch(err) {
       console.error(err);
     }
@@ -85,13 +102,17 @@ export default function Pipeline() {
       const tender = deleteTarget.tenders;
       if (tender) {
         if (tender.source_type === 'alert') {
-          await supabase.from('tender_alerts').update({ is_saved: false }).eq('id', tender.source_id);
+          const alertRef = doc(db, 'tender_alerts', tender.source_id);
+          await updateDoc(alertRef, { is_saved: false }).catch(e => console.error("Could not update tender_alerts", e));
         } else if (tender.source_type === 'intelligence') {
-          await supabase.from('tender_intelligence_logs').update({ is_saved: false }).eq('id', tender.source_id);
+          const logRef = doc(db, 'companies', COMPANY_ID, 'tender_intelligence_logs', tender.source_id);
+          await updateDoc(logRef, { is_saved: false }).catch(e => console.error("Could not update tender_intelligence_logs", e));
         }
-        await supabase.from('tenders').delete().eq('id', tender.id);
+        const tenderRef = doc(db, 'companies', COMPANY_ID, 'tenders', tender.id);
+        await deleteDoc(tenderRef);
       }
-      await supabase.from('project_pipeline').delete().eq('id', deleteTarget.id);
+      const pRef = doc(db, 'companies', COMPANY_ID, 'project_pipeline', deleteTarget.id);
+      await deleteDoc(pRef);
       
       // Update UI
       setProjects(prev => prev.filter(p => p.id !== deleteTarget.id));

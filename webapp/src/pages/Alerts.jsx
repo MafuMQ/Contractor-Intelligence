@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, where } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+
+const COMPANY_ID = 'default_company';
 
 const SCRAPER_URL = import.meta.env.VITE_SCRAPER_URL || 'http://localhost:3001';
 
 export default function Alerts() {
   const navigate = useNavigate();
-  const [pref, setPref] = useState({ id: null, province: 'Gauteng', service_type: 'Facilities & Civil', cidb_grade: 'Grade 1', frequency: 'Instant (Pro)' });
+  const [pref, setPref] = useState({ id: null, province: 'Gauteng', service_type: 'All Categories', cidb_grade: 'Grade 1', frequency: 'Instant (Pro)' });
   const [savingPref, setSavingPref] = useState(false);
   
   const [alerts, setAlerts] = useState([]);
@@ -32,12 +35,21 @@ export default function Alerts() {
     setLoading(true);
     try {
       // Fetch Pref
-      const { data: prefData } = await supabase.from('alert_preferences').select('*').limit(1).single();
-      if (prefData) setPref(prefData);
+      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists() && docSnap.data().alert_preferences) {
+        setPref(docSnap.data().alert_preferences);
+      }
       
       // Fetch Alerts
-      const { data: alertsData } = await supabase.from('tender_alerts').select('*').order('created_at', { ascending: false });
-      if (alertsData) setAlerts(alertsData);
+      const alertsRef = collection(db, 'tender_alerts');
+      const q = query(alertsRef, orderBy('created_at', 'desc'));
+      const querySnapshot = await getDocs(q);
+      const fetchedAlerts = [];
+      querySnapshot.forEach((doc) => {
+        fetchedAlerts.push({ id: doc.id, ...doc.data() });
+      });
+      setAlerts(fetchedAlerts);
     } catch(e) {
       console.error(e);
     } finally {
@@ -48,17 +60,15 @@ export default function Alerts() {
   const handleSavePref = async () => {
     setSavingPref(true);
     try {
-      if (pref.id) {
-        await supabase.from('alert_preferences').update({
-          province: pref.province,
-          service_type: pref.service_type,
-          cidb_grade: pref.cidb_grade,
-          frequency: pref.frequency
-        }).eq('id', pref.id);
-      } else {
-        const { data } = await supabase.from('alert_preferences').insert([pref]).select();
-        if (data && data.length > 0) setPref(data[0]);
-      }
+      const docRef = doc(db, 'companies', COMPANY_ID);
+      const prefData = {
+        province: pref.province,
+        service_type: pref.service_type,
+        cidb_grade: pref.cidb_grade,
+        frequency: pref.frequency
+      };
+      await setDoc(docRef, { alert_preferences: prefData }, { merge: true });
+      setPref(prefData);
     } catch(e) {
       console.error(e);
     } finally {
@@ -123,30 +133,48 @@ export default function Alerts() {
   const toggleSaveAlert = async (alert, currentSaved) => {
     try {
       // Toggle state locally and in tender_alerts
-      await supabase.from('tender_alerts').update({ is_saved: !currentSaved }).eq('id', alert.id);
+      const alertRef = doc(db, 'tender_alerts', alert.id);
+      await updateDoc(alertRef, { is_saved: !currentSaved });
       setAlerts(alerts.map(a => a.id === alert.id ? { ...a, is_saved: !currentSaved } : a));
 
       if (!currentSaved) {
-        // Just got saved -> Add to tenders table
-        const { data: tenderData } = await supabase.from('tenders').insert([{
+        // Just got saved -> Add to tenders subcollection
+        const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+        const newTenderDoc = await addDoc(tendersRef, {
           title: alert.title,
-          cidb_grade: alert.cidb_grade,
-          value_range: alert.value_range,
-          closing_date: alert.closing_date,
+          cidb_grade: alert.cidb_grade || '',
+          value_range: alert.value_range || '',
+          closing_date: alert.closing_date || null,
           source_type: 'alert',
-          source_id: alert.id
-        }]).select().single();
+          source_id: alert.id,
+          created_at: new Date().toISOString()
+        });
         
-        if (tenderData) {
-          await supabase.from('project_pipeline').insert([{
-            tender_id: tenderData.id,
-            stage: 'To Analyse'
-          }]);
-        }
+        // Add to project pipeline subcollection
+        const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+        await addDoc(pipelineRef, {
+          tender_id: newTenderDoc.id,
+          stage: 'To Analyse',
+          created_at: new Date().toISOString()
+        });
+        
         showToast("Saved to Project Pipeline");
       } else {
-        // Just got unsaved -> Remove from tenders (cascades to pipeline)
-        await supabase.from('tenders').delete().eq('source_id', alert.id);
+        // Just got unsaved -> Remove from tenders (cascades to pipeline manually)
+        const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+        const qTenders = query(tendersRef, where('source_id', '==', alert.id));
+        const tenderSnaps = await getDocs(qTenders);
+        
+        for (const tDoc of tenderSnaps.docs) {
+          await deleteDoc(tDoc.ref);
+          // Delete associated pipeline records
+          const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+          const qPipe = query(pipelineRef, where('tender_id', '==', tDoc.id));
+          const pipeSnaps = await getDocs(qPipe);
+          for (const pDoc of pipeSnaps.docs) {
+            await deleteDoc(pDoc.ref);
+          }
+        }
         showToast("Removed from Project Pipeline");
       }
     } catch (e) {

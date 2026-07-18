@@ -22,6 +22,7 @@ import Tender from './pages/Tender';
 import Bid from './pages/Bid';
 import Estimating from './pages/Estimating';
 import Methods from './pages/Methods';
+import BOQ from './pages/BOQ';
 
 // Placeholder for other pages
 function Placeholder({ title }) {
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/procurement" element={<Procurement />} />
           <Route path="/estimating" element={<Estimating />} />
           <Route path="/methods" element={<Methods />} />
+          <Route path="/boq" element={<BOQ />} />
           <Route path="/contract" element={<Contract />} />
           <Route path="/pipeline" element={<Pipeline />} />
           <Route path="/equipment" element={<Equipment />} />

@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, where } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { db, storage } from '../lib/firebase';
+
+const COMPANY_ID = 'default_company';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
 
@@ -95,11 +99,14 @@ export default function Tender() {
   }, [location.state]);
 
   const fetchLogs = async () => {
-    const { data } = await supabase
-      .from('tender_intelligence_logs')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (data) setLogs(data);
+    const logsRef = collection(db, 'companies', COMPANY_ID, 'tender_intelligence_logs');
+    const q = query(logsRef, orderBy('created_at', 'desc'));
+    const querySnapshot = await getDocs(q);
+    const fetchedLogs = [];
+    querySnapshot.forEach((doc) => {
+      fetchedLogs.push({ id: doc.id, ...doc.data() });
+    });
+    setLogs(fetchedLogs);
   };
 
   const fileToBase64 = (blob) => {
@@ -178,8 +185,9 @@ Return ONLY a valid JSON object with the following keys exactly:
       // Fetch all files
       const files = documents.filter(d => d.type === 'file');
       for (const file of files) {
-        const { data: urlData } = supabase.storage.from('tender_documents').getPublicUrl(file.path);
-        const response = await fetch(urlData.publicUrl);
+        const storageRef = ref(storage, file.path);
+        const urlData = await getDownloadURL(storageRef);
+        const response = await fetch(urlData);
         const blob = await response.blob();
         
         const fileNameLower = file.name.toLowerCase();
@@ -224,23 +232,21 @@ Return ONLY a valid JSON object with the following keys exactly:
       const extractedText = geminiData.candidates[0].content.parts[0].text;
       const extractedJson = JSON.parse(extractedText);
 
-      await supabase.from('tender_intelligence_logs')
-        .update({
-          status: 'completed',
-          extracted_data: extractedJson,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', logId);
+      const logRef = doc(db, 'companies', COMPANY_ID, 'tender_intelligence_logs', logId);
+      await updateDoc(logRef, {
+        status: 'completed',
+        extracted_data: extractedJson,
+        updated_at: new Date().toISOString()
+      });
 
     } catch (err) {
       console.error("AI Analysis failed:", err);
-      await supabase.from('tender_intelligence_logs')
-        .update({
-          status: 'error',
-          extracted_data: { error: err.message },
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', logId);
+      const logRef = doc(db, 'companies', COMPANY_ID, 'tender_intelligence_logs', logId);
+      await updateDoc(logRef, {
+        status: 'error',
+        extracted_data: { error: err.message },
+        updated_at: new Date().toISOString()
+      });
     }
   };
 
@@ -276,9 +282,9 @@ Return ONLY a valid JSON object with the following keys exactly:
       // Upload files
       for (const file of stagedFiles) {
         const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`;
-        const filePath = `tenders/${fileName}`;
-        const { error } = await supabase.storage.from('tender_documents').upload(filePath, file);
-        if (error) throw error;
+        const filePath = `tender_documents/tenders/${fileName}`;
+        const storageRef = ref(storage, filePath);
+        await uploadBytes(storageRef, file);
         documentRecords.push({ type: 'file', name: file.name, path: filePath });
       }
 
@@ -288,18 +294,15 @@ Return ONLY a valid JSON object with the following keys exactly:
       }
 
       // Insert DB Log
-      const { data: logData, error: dbError } = await supabase
-        .from('tender_intelligence_logs')
-        .insert([{
-          tender_title: tenderName,
-          documents: documentRecords,
-          status: 'processing',
-          source: sourceType
-        }])
-        .select()
-        .single();
-        
-      if (dbError) throw dbError;
+      const logsRef = collection(db, 'companies', COMPANY_ID, 'tender_intelligence_logs');
+      const newLogRef = await addDoc(logsRef, {
+        tender_title: tenderName,
+        documents: documentRecords,
+        status: 'processing',
+        source: sourceType,
+        created_at: new Date().toISOString()
+      });
+      const logData = { id: newLogRef.id };
 
       // Close modal and clean up
       setStagedFiles([]);
@@ -329,14 +332,17 @@ Return ONLY a valid JSON object with the following keys exactly:
     try {
       if (deleteTarget.documents) {
         const filePaths = deleteTarget.documents.filter(d => d.type === 'file').map(d => d.path);
-        if (filePaths.length > 0) {
-          await supabase.storage.from('tender_documents').remove(filePaths);
+        for (const filePath of filePaths) {
+          const storageRef = ref(storage, filePath);
+          await deleteObject(storageRef).catch(e => console.error("Failed to delete file", e));
         }
       } else if (deleteTarget.file_path) {
-        await supabase.storage.from('tender_documents').remove([deleteTarget.file_path]);
+        const storageRef = ref(storage, deleteTarget.file_path);
+        await deleteObject(storageRef).catch(e => console.error("Failed to delete file", e));
       }
       
-      await supabase.from('tender_intelligence_logs').delete().eq('id', deleteTarget.id);
+      const logRef = doc(db, 'companies', COMPANY_ID, 'tender_intelligence_logs', deleteTarget.id);
+      await deleteDoc(logRef);
       setDeleteTarget(null);
       fetchLogs();
     } catch (err) {
@@ -348,9 +354,8 @@ Return ONLY a valid JSON object with the following keys exactly:
   };
 
   const handleRedo = async (log) => {
-    await supabase.from('tender_intelligence_logs')
-      .update({ status: 'processing', extracted_data: null })
-      .eq('id', log.id);
+    const logRef = doc(db, 'companies', COMPANY_ID, 'tender_intelligence_logs', log.id);
+    await updateDoc(logRef, { status: 'processing', extracted_data: null });
     fetchLogs();
     
     // Use new documents array, fallback to legacy single file_path if old record
@@ -364,7 +369,8 @@ Return ONLY a valid JSON object with the following keys exactly:
       
       // Optimistic local update
       setLogs(logs.map(l => l.id === log.id ? { ...l, is_saved: !isCurrentlySaved } : l));
-      await supabase.from('tender_intelligence_logs').update({ is_saved: !isCurrentlySaved }).eq('id', log.id);
+      const logRef = doc(db, 'companies', COMPANY_ID, 'tender_intelligence_logs', log.id);
+      await updateDoc(logRef, { is_saved: !isCurrentlySaved });
 
       if (!isCurrentlySaved) {
         // Basic date parsing attempt
@@ -374,26 +380,42 @@ Return ONLY a valid JSON object with the following keys exactly:
           if (!isNaN(d.valueOf())) parsedDate = d.toISOString();
         }
 
-        const { data: tenderData } = await supabase.from('tenders').insert([{
+        const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+        const tenderDoc = await addDoc(tendersRef, {
           title: log.tender_title,
-          rfp_code: log.extracted_data?.rfp_code,
+          rfp_code: log.extracted_data?.rfp_code || '',
           cidb_grade: log.extracted_data?.cidb_grade || 'Unknown',
           value_range: 'Unknown',
           closing_date: parsedDate,
           source_type: 'intelligence',
-          source_id: log.id
-        }]).select().single();
+          source_id: log.id,
+          created_at: new Date().toISOString()
+        });
 
-        if (tenderData) {
-          await supabase.from('project_pipeline').insert([{
-            tender_id: tenderData.id,
-            stage: 'To Analyse'
-          }]);
-        }
+        const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+        await addDoc(pipelineRef, {
+          tender_id: tenderDoc.id,
+          stage: 'To Analyse',
+          created_at: new Date().toISOString()
+        });
+        
         showToast("Saved to Project Pipeline");
       } else {
-        // Delete from tenders if un-saving (cascades to project_pipeline)
-        await supabase.from('tenders').delete().eq('source_id', log.id);
+        // Delete from tenders if un-saving
+        const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+        const qTenders = query(tendersRef, where('source_id', '==', log.id));
+        const tenderSnaps = await getDocs(qTenders);
+        
+        for (const tDoc of tenderSnaps.docs) {
+          await deleteDoc(tDoc.ref);
+          // Delete associated pipeline records
+          const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+          const qPipe = query(pipelineRef, where('tender_id', '==', tDoc.id));
+          const pipeSnaps = await getDocs(qPipe);
+          for (const pDoc of pipeSnaps.docs) {
+            await deleteDoc(pDoc.ref);
+          }
+        }
         showToast("Removed from Project Pipeline");
       }
     } catch(err) {

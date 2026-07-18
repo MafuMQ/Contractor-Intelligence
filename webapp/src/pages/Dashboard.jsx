@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+
+const COMPANY_ID = 'default_company';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -11,13 +14,17 @@ export default function Dashboard() {
   }, []);
 
   const fetchProfile = async () => {
-    const { data } = await supabase
-      .from('company_profile')
-      .select('company_name')
-      .limit(1)
-      .single();
-    if (data) {
-      setProfile(data);
+    try {
+      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.company_profile) {
+          setProfile(data.company_profile);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching profile for dashboard:', error);
     }
   };
 

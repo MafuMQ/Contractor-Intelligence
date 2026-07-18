@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+
+const COMPANY_ID = 'default_company';
 
 export default function Profile() {
   const [profile, setProfile] = useState({
@@ -23,21 +26,17 @@ export default function Profile() {
       try {
         setLoading(true);
         // Assuming there is only 1 profile record we care about right now
-        const { data, error } = await supabase
-          .from('company_profile')
-          .select('*')
-          .limit(1)
-          .single();
+        const docRef = doc(db, 'companies', COMPANY_ID);
+        const docSnap = await getDoc(docRef);
 
-        if (error && error.code !== 'PGRST116') {
-          console.error('Error fetching profile:', error);
-        }
-
-        if (data) {
-          setProfile(data);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (data.company_profile) {
+            setProfile(data.company_profile);
+          }
         }
       } catch (error) {
-        console.error('Unexpected error:', error);
+        console.error('Unexpected error fetching profile:', error);
       } finally {
         setLoading(false);
       }
@@ -56,45 +55,23 @@ export default function Profile() {
       setSaving(true);
       setMessage('');
       
-      let response;
-      if (profile.id) {
-        response = await supabase
-          .from('company_profile')
-          .update({
-            company_name: profile.company_name,
-            registration_number: profile.registration_number,
-            director: profile.director,
-            bbbee_status: profile.bbbee_status,
-            province: profile.province,
-            cidb_grade: profile.cidb_grade,
-            website: profile.website,
-            email: profile.email,
-            services_portfolio: profile.services_portfolio,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', profile.id);
-      } else {
-        response = await supabase
-          .from('company_profile')
-          .insert([{
-            company_name: profile.company_name,
-            registration_number: profile.registration_number,
-            director: profile.director,
-            bbbee_status: profile.bbbee_status,
-            province: profile.province,
-            cidb_grade: profile.cidb_grade,
-            website: profile.website,
-            email: profile.email,
-            services_portfolio: profile.services_portfolio,
-          }])
-          .select();
-        
-        if (response.data && response.data.length > 0) {
-          setProfile(response.data[0]);
-        }
-      }
+      const docRef = doc(db, 'companies', COMPANY_ID);
+      const profileData = {
+        company_name: profile.company_name || '',
+        registration_number: profile.registration_number || '',
+        director: profile.director || '',
+        bbbee_status: profile.bbbee_status || '',
+        province: profile.province || '',
+        cidb_grade: profile.cidb_grade || '',
+        website: profile.website || '',
+        email: profile.email || '',
+        services_portfolio: profile.services_portfolio || '',
+        updated_at: new Date().toISOString()
+      };
+      
+      // We use setDoc with merge: true to avoid overwriting other company data (like alert_preferences)
+      await setDoc(docRef, { company_profile: profileData }, { merge: true });
 
-      if (response.error) throw response.error;
       setMessage('Profile saved successfully!');
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {

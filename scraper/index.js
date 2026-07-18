@@ -2,16 +2,40 @@ import express from 'express';
 import cors from 'cors';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
-import { createClient } from '@supabase/supabase-js';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import dotenv from 'dotenv';
+import fs from 'fs';
 
 dotenv.config();
+
+// Initialize Firebase Admin
+let db;
+try {
+  let serviceAccount;
+  
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    // If deployed, read the JSON string from an environment variable
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+    console.log('✅ Found FIREBASE_SERVICE_ACCOUNT environment variable');
+  } else {
+    // If local, read from the service-account.json file
+    serviceAccount = JSON.parse(fs.readFileSync('./service-account.json', 'utf8'));
+  }
+  
+  initializeApp({
+    credential: cert(serviceAccount)
+  });
+  db = getFirestore();
+  console.log('✅ Firebase Admin initialized');
+} catch (error) {
+  console.error('❌ Failed to initialize Firebase Admin. Please ensure FIREBASE_SERVICE_ACCOUNT env var or service-account.json exists.', error.message);
+  process.exit(1);
+}
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 const PORT = process.env.PORT || 3001;
 
 const BASE_URL = 'https://easytenders.co.za/tenders';
@@ -105,24 +129,25 @@ app.post('/scrape', async (req, res) => {
 
     // Upsert into tender_alerts
     let insertedCount = 0;
+    const batch = db.batch();
+    const alertsRef = db.collection('tender_alerts');
+    
     for (const tender of unique) {
       // Check if already exists
-      const { data: existing } = await supabase
-        .from('tender_alerts')
-        .select('id')
-        .eq('easytenders_id', tender.easytenders_id)
-        .maybeSingle();
+      const snapshot = await alertsRef.where('easytenders_id', '==', tender.easytenders_id).limit(1).get();
 
-      if (existing) {
+      if (!snapshot.empty) {
         // Update closing date if it changed
-        await supabase.from('tender_alerts').update({
+        const docId = snapshot.docs[0].id;
+        batch.update(alertsRef.doc(docId), {
           closing_date: tender.closing_date,
           closing_date_text: tender.closing_date_text,
-          updated_at: new Date().toISOString()
-        }).eq('id', existing.id);
+          updated_at: FieldValue.serverTimestamp()
+        });
       } else {
         // Insert new
-        const { error } = await supabase.from('tender_alerts').insert([{
+        const newRef = alertsRef.doc();
+        batch.set(newRef, {
           title: tender.title,
           company: tender.company,
           tender_number: tender.tender_number,
@@ -133,12 +158,15 @@ app.post('/scrape', async (req, res) => {
           industry: tender.industry,
           easytenders_id: tender.easytenders_id,
           source: 'easytenders',
-          is_saved: false
-        }]);
-        if (!error) insertedCount++;
-        else console.error(`   Insert error: ${error.message}`);
+          is_saved: false,
+          created_at: FieldValue.serverTimestamp(),
+          updated_at: FieldValue.serverTimestamp()
+        });
+        insertedCount++;
       }
     }
+    
+    await batch.commit();
 
     console.log(`✅ Scrape complete: ${insertedCount} new, ${unique.length - insertedCount} updated`);
     res.json({ success: true, count: unique.length, inserted: insertedCount, updated: unique.length - insertedCount });
