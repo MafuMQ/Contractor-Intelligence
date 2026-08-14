@@ -19,6 +19,7 @@ import Executive from './pages/Executive';
 import Projects from './pages/Projects';
 import Predict from './pages/Predict';
 import Tender from './pages/Tender';
+import TenderDetail from './pages/TenderDetail';
 import Bid from './pages/Bid';
 import Estimating from './pages/Estimating';
 import Methods from './pages/Methods';
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/predict" element={<Predict />} />
           <Route path="/alerts" element={<Alerts />} />
           <Route path="/tender" element={<Tender />} />
+          <Route path="/tender/:id" element={<TenderDetail />} />
           <Route path="/compliance" element={<Compliance />} />
           <Route path="/bid" element={<Bid />} />
           <Route path="/procurement" element={<Procurement />} />

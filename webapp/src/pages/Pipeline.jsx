@@ -104,9 +104,6 @@ export default function Pipeline() {
         if (tender.source_type === 'alert') {
           const alertRef = doc(db, 'tender_alerts', tender.source_id);
           await updateDoc(alertRef, { is_saved: false }).catch(e => console.error("Could not update tender_alerts", e));
-        } else if (tender.source_type === 'intelligence') {
-          const logRef = doc(db, 'companies', COMPANY_ID, 'tender_intelligence_logs', tender.source_id);
-          await updateDoc(logRef, { is_saved: false }).catch(e => console.error("Could not update tender_intelligence_logs", e));
         }
         const tenderRef = doc(db, 'companies', COMPANY_ID, 'tenders', tender.id);
         await deleteDoc(tenderRef);
@@ -161,12 +158,13 @@ export default function Pipeline() {
                     className="kcard"
                     draggable="true"
                     onDragStart={(e) => onDragStart(e, p.id)}
+                    onClick={() => navigate(`/tender/${p.tender_id}`)}
                     style={{
                       background: 'white',
                       border: '1px solid var(--border)',
                       borderRadius: '6px',
                       padding: '12px 35px 12px 15px', // extra right padding for the ... button
-                      cursor: 'grab',
+                      cursor: 'pointer',
                       position: 'relative'
                     }}
                   >

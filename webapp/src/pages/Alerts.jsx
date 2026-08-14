@@ -15,10 +15,7 @@ export default function Alerts() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [scraping, setScraping] = useState(false);
-  const [filterActive, setFilterActive] = useState(() => {
-    const saved = localStorage.getItem('ci_alerts_filter_active');
-    return saved !== null ? saved === 'true' : true;
-  });
+
 
   // Toast State
   const [toastMessage, setToastMessage] = useState(null);
@@ -57,7 +54,7 @@ export default function Alerts() {
     }
   };
 
-  const handleSavePref = async () => {
+  const handleSearchAndSave = async () => {
     setSavingPref(true);
     try {
       const docRef = doc(db, 'companies', COMPANY_ID);
@@ -69,6 +66,7 @@ export default function Alerts() {
       };
       await setDoc(docRef, { alert_preferences: prefData }, { merge: true });
       setPref(prefData);
+      await handleRefreshAlerts(prefData);
     } catch(e) {
       console.error(e);
     } finally {
@@ -104,11 +102,12 @@ export default function Alerts() {
     'Technology & Telecommunications': 'technology-and-telecommunications'
   };
 
-  const handleRefreshAlerts = async () => {
+  const handleRefreshAlerts = async (currentPref = null) => {
     setScraping(true);
+    const activePref = currentPref || pref;
     try {
-      const provinceSlugs = [PROVINCE_MAP[pref.province] || 'all'];
-      const industrySlugs = [SERVICE_MAP[pref.service_type] || 'any'];
+      const provinceSlugs = [PROVINCE_MAP[activePref.province] || 'all'];
+      const industrySlugs = [SERVICE_MAP[activePref.service_type] || 'any'];
 
       const res = await fetch(`${SCRAPER_URL}/scrape`, {
         method: 'POST',
@@ -139,14 +138,45 @@ export default function Alerts() {
 
       if (!currentSaved) {
         // Just got saved -> Add to tenders subcollection
+        let scrapedDocs = alert.detail_url ? [{ type: 'link', url: alert.detail_url, name: 'Source Link' }] : [];
+        let rfpCode = '';
+        
+        if (alert.detail_url) {
+          try {
+            const res = await fetch(`${SCRAPER_URL}/scrape/detail`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: alert.detail_url })
+            });
+            const result = await res.json();
+            if (result.success && result.documents && result.documents.length > 0) {
+              scrapedDocs = result.documents.map(d => ({ type: 'file', url: d.url, name: d.name }));
+              if (result.sourceLink) {
+                scrapedDocs.push({ type: 'link', url: result.sourceLink, name: 'Source Link' });
+              }
+            } else if (result.success && result.sourceLink) {
+              scrapedDocs = [{ type: 'link', url: result.sourceLink, name: 'Source Link' }];
+            }
+            
+            if (result.success && result.details && result.details.rfp_code) {
+               rfpCode = result.details.rfp_code;
+            }
+          } catch (err) {
+            console.error("Failed to fetch detail for documents:", err);
+          }
+        }
+
         const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
         const newTenderDoc = await addDoc(tendersRef, {
           title: alert.title,
-          cidb_grade: alert.cidb_grade || '',
-          value_range: alert.value_range || '',
+          rfp_code: rfpCode,
+          cidb_grade: alert.cidb_grade || 'Unknown',
           closing_date: alert.closing_date || null,
           source_type: 'alert',
           source_id: alert.id,
+          stage: 'To Analyse',
+          analysis_status: 'none',
+          documents: scrapedDocs,
           created_at: new Date().toISOString()
         });
         
@@ -183,12 +213,29 @@ export default function Alerts() {
     }
   };
 
-  const handleAnalyse = (alert) => {
-    navigate('/tender', { state: { autoTender: alert } });
+  const handleAnalyse = async (alert) => {
+    // If not saved yet, save it first
+    if (!alert.is_saved) {
+      await toggleSaveAlert(alert, false);
+    }
+    // Find the saved tender and navigate
+    try {
+      const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+      const qTenders = query(tendersRef, where('source_id', '==', alert.id));
+      const tenderSnaps = await getDocs(qTenders);
+      if (!tenderSnaps.empty) {
+        navigate(`/tender/${tenderSnaps.docs[0].id}`);
+      } else {
+        showToast("Error: Tender could not be found after saving.");
+      }
+    } catch (e) {
+      console.error(e);
+      showToast("Error navigating to tender.");
+    }
   };
 
-  // Apply client-side filtering if filterActive is true
-  const filteredAlerts = filterActive ? alerts.filter(alert => {
+  // Apply client-side filtering unconditionally based on preferences
+  const filteredAlerts = alerts.filter(alert => {
     let match = true;
     if (pref.province !== 'All') {
       // Alert province usually matches text (e.g. "Gauteng")
@@ -204,7 +251,7 @@ export default function Alerts() {
       }
     }
     return match;
-  }) : alerts;
+  });
 
   return (
     <div className="page active" id="page-alerts">
@@ -213,22 +260,10 @@ export default function Alerts() {
           <h1>Tender Alerts</h1>
           <p>AI-powered alerts matched to JERNUAMBO FSG's profile — CIDB grade, services, province, and value range</p>
         </div>
-        <div style={{display: 'flex', gap: '10px'}}>
-          <button className={`btn ${filterActive ? 'btn-green' : 'btn-outline'}`} onClick={() => {
-            const nextVal = !filterActive;
-            setFilterActive(nextVal);
-            localStorage.setItem('ci_alerts_filter_active', nextVal.toString());
-          }}>
-            <i className="ti ti-filter"></i> {filterActive ? 'Filter Active' : 'Filter'}
-          </button>
-          <button className="btn btn-gold" onClick={handleRefreshAlerts} disabled={scraping}>
-            <i className={scraping ? "ti ti-loader" : "ti ti-refresh"}></i> {scraping ? 'Scraping...' : 'Refresh Alerts'}
-          </button>
-        </div>
       </div>
 
       <div className="card">
-        <div className="ct"><i className="ti ti-settings"></i> Alert preferences</div>
+        <div className="ct"><i className="ti ti-search"></i> Search Criteria</div>
         <div className="g4" style={{marginBottom: '.625rem'}}>
           <div className="fg">
             <div className="fl">Province</div>
@@ -253,8 +288,8 @@ export default function Alerts() {
             </select>
           </div>
         </div>
-        <button className="btn btn-green" style={{fontSize: '11px'}} onClick={handleSavePref} disabled={savingPref}>
-          <i className={savingPref ? "ti ti-loader" : "ti ti-device-floppy"}></i> {savingPref ? 'Saving...' : 'Save preferences'}
+        <button className="btn btn-green" style={{fontSize: '11px'}} onClick={handleSearchAndSave} disabled={savingPref || scraping}>
+          <i className={savingPref || scraping ? "ti ti-loader" : "ti ti-search"}></i> {savingPref || scraping ? 'Searching...' : 'Search Tenders'}
         </button>
       </div>
       

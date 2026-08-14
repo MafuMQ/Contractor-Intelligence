@@ -4,107 +4,8 @@ import { db } from '../lib/firebase';
 
 const COMPANY_ID = 'default_company';
 
-// ─── VAULT DOCUMENT TYPES (mirrors reference exactly) ─────────────────────────
-const VAULT_TYPES = [
-  { id: 'cipc',     name: 'CIPC Company Registration (COR14.3)',  numLabel: 'Registration No.',      icon: 'ti-building-bank', expiry: false },
-  { id: 'csd',      name: 'CSD Registration Report',              numLabel: 'CSD Supplier (MAAA) No.', icon: 'ti-database',      expiry: false },
-  { id: 'cidb',     name: 'CIDB Registration Certificate',        numLabel: 'CIDB CRS No. & Grade',  icon: 'ti-certificate',   expiry: false },
-  { id: 'sars',     name: 'SARS Tax Compliance Status PIN',        numLabel: 'Tax Compliance PIN',    icon: 'ti-receipt-tax',   expiry: true  },
-  { id: 'coida',    name: 'COIDA Letter of Good Standing',         numLabel: 'COIDA Registration No.', icon: 'ti-shield-check',  expiry: true  },
-  { id: 'bbbee',    name: 'B-BBEE Certificate / EME Affidavit',   numLabel: 'B-BBEE Level',          icon: 'ti-award',         expiry: true  },
-  { id: 'vat',      name: 'VAT Registration',                      numLabel: 'VAT No.',               icon: 'ti-percentage',    expiry: false },
-  { id: 'bank',     name: 'Bank Confirmation Letter',              numLabel: 'Account No.',           icon: 'ti-building-bank', expiry: true  },
-  { id: 'uif',      name: 'UIF Registration',                      numLabel: 'UIF Reference No.',     icon: 'ti-users',         expiry: false },
-  { id: 'ids',      name: 'Director ID Copies',                    numLabel: 'Director(s)',           icon: 'ti-id',            expiry: false },
-  { id: 'letterhead', name: 'Company Letterhead',                  numLabel: '',                      icon: 'ti-file-typography', expiry: false },
-  { id: 'profiledoc', name: 'Company Profile Document',            numLabel: '',                      icon: 'ti-book',          expiry: false },
-];
+import { VAULT_TYPES, PROFILE_FIELDS, EMPTY_VAULT, EMPTY_PROFILE } from '../lib/companyData';
 
-// ─── PROFILE FIELDS (mirrors reference exactly) ────────────────────────────────
-const PROFILE_FIELDS = [
-  { sec: 'Company identity' },
-  { id: 'companyName',  label: 'Registered company name', ph: 'Your Company (Pty) Ltd' },
-  { id: 'tradingName',  label: 'Trading name',            ph: 'Trading as...' },
-  { id: 'regNo',        label: 'CIPC registration no.',   ph: '2026/123456/07' },
-  { id: 'entityType',   label: 'Entity type',             ph: '(Pty) Ltd / CC / Sole prop' },
-  { id: 'yearsTrading', label: 'Years trading',           ph: 'e.g. 3' },
-  { sec: 'Tax & registrations' },
-  { id: 'taxNo',        label: 'Income tax no.',                   ph: '9XXXXXXXXX' },
-  { id: 'vatNo',        label: 'VAT no. (if registered)',          ph: '4XXXXXXXXX' },
-  { id: 'sarsPin',      label: 'SARS tax compliance PIN',          ph: 'AXXXXXXXXX' },
-  { id: 'csdNo',        label: 'CSD supplier no.',                 ph: 'MAAA0XXXXXX' },
-  { id: 'cidbNo',       label: 'CIDB CRS no.',                     ph: '10XXXXXX' },
-  { id: 'cidbGrade',    label: 'CIDB grading(s)',                   ph: '1CE PE / 1GB PE' },
-  { id: 'coidaNo',      label: 'COIDA registration no.',           ph: '99XXXXXXXX' },
-  { id: 'uifNo',        label: 'UIF reference no.',                ph: 'UXXXXXXXX' },
-  { id: 'bbbeeLevel',   label: 'B-BBEE status level',              ph: 'Level 1' },
-  { id: 'bbbeeType',    label: 'B-BBEE basis',                     ph: 'EME sworn affidavit' },
-  { sec: 'Contact & address' },
-  { id: 'contactPerson', label: 'Contact person',    ph: 'Name Surname' },
-  { id: 'contactRole',   label: 'Role / designation', ph: 'Director' },
-  { id: 'phone',         label: 'Phone',              ph: '0XX XXX XXXX' },
-  { id: 'email',         label: 'Email',              ph: 'info@company.co.za' },
-  { id: 'physAddress',   label: 'Physical address',  ph: 'Street, Suburb, City, Code' },
-  { id: 'postAddress',   label: 'Postal address',    ph: 'PO Box / same as physical' },
-  { sec: 'Banking' },
-  { id: 'bankName',    label: 'Bank',          ph: 'e.g. FNB' },
-  { id: 'bankAccName', label: 'Account name',  ph: 'Your Company (Pty) Ltd' },
-  { id: 'bankAccNo',   label: 'Account no.',   ph: '62XXXXXXXXX' },
-  { id: 'bankBranch',  label: 'Branch code',   ph: '250655' },
-  { id: 'bankAccType', label: 'Account type',  ph: 'Business cheque' },
-  { sec: 'Directors & ownership' },
-  { id: 'directors',  label: 'Director(s) full names & ID nos.', ph: 'Name Surname — ID 8XXXXXXXXXXXX' },
-  { id: 'ownership',  label: 'Ownership profile',                ph: '100% Black-Owned; 100% ...' },
-];
-
-const PROFILE_DEMO = {
-  companyName: 'JERNUAMBO Facilities Service Group (Pty) Ltd',
-  tradingName: 'JERNUAMBO FSG', regNo: '2026/278108/07', entityType: '(Pty) Ltd',
-  yearsTrading: '1', taxNo: '', vatNo: '', sarsPin: '', csdNo: '', cidbNo: '',
-  cidbGrade: '1CE PE / 1GB PE', coidaNo: '', uifNo: '', bbbeeLevel: 'Level 1',
-  bbbeeType: 'EME sworn affidavit', contactPerson: 'Luthando Mngqundaniso',
-  contactRole: 'Director', phone: '', email: 'info@jernuambofsg.co.za',
-  physAddress: '', postAddress: '', bankName: '', bankAccName: 'JERNUAMBO Facilities Service Group (Pty) Ltd',
-  bankAccNo: '', bankBranch: '', bankAccType: 'Business cheque',
-  directors: 'Luthando Mngqundaniso — ID ...', ownership: '100% Black-Owned',
-};
-
-const VAULT_DEMO = {
-  cipc:  { num: '2026/278108/07', expiry: '', fileName: '' },
-  csd:   { num: 'MAAA0278108', expiry: '', fileName: '' },
-  cidb:  { num: 'CRS-00278108 / Grade 1CE/GB/EP', expiry: '', fileName: '' },
-  sars:  { num: 'PIN-9087612345', expiry: '2026-09-18', fileName: '' },
-  coida: { num: 'COIDA-2026-44891', expiry: '2026-08-04', fileName: '' },
-  bbbee: { num: 'Level 1 EME', expiry: '2027-03-31', fileName: '' },
-  vat:   { num: '', expiry: '', fileName: '' },
-  bank:  { num: '', expiry: '', fileName: '' },
-  uif:   { num: '', expiry: '', fileName: '' },
-  ids:   { num: 'Luthando Mngqundaniso', expiry: '', fileName: '' },
-  letterhead:  { num: '', expiry: '', fileName: '' },
-  profiledoc:  { num: '', expiry: '', fileName: '' },
-};
-
-// ─── EMPLOYEE SEED DATA ────────────────────────────────────────────────────────
-const EMP_SEED = [
-  { name: 'John M.', role: 'Excavator Operator', col: '#1E6B3C',
-    certs: { 'Medical': '2026-07-20', 'Working at Heights': '2026-05-10', 'First Aid': '2027-02-01', 'Operator Licence': '2027-06-30', 'Induction': '' } },
-  { name: 'Sipho K.', role: 'Site Supervisor', col: '#1A3A5C',
-    certs: { 'Medical': '2027-01-15', 'SAMTRAC': '2027-11-01', 'First Aid': '2026-07-09', 'Driver Licence': '2029-03-01' } },
-  { name: 'Thandi N.', role: 'Safety Officer', col: '#6D4C9F',
-    certs: { 'Medical': '2026-12-05', 'SACPCMP Registration': '2026-08-02', 'Fire Fighting': '2027-04-18', 'First Aid': '2027-04-18' } },
-  { name: 'Peter D.', role: 'General Worker', col: '#C9842C',
-    certs: { 'Medical': '2026-06-28', 'Induction': '2026-09-01' } },
-];
-
-// ─── EQUIPMENT SEED DATA ──────────────────────────────────────────────────────
-const EQ_SEED = [
-  { name: 'Excavator 12 (20T)', type: 'Plant',
-    certs: { 'Registration': '2027-03-01', 'Insurance': '2026-06-20', 'Inspection': '2026-07-04', 'Calibration': '2026-11-11', 'Service': '2026-08-15' } },
-  { name: 'Tipper Truck GP-441', type: 'Vehicle',
-    certs: { 'Licence disc': '2026-07-31', 'Roadworthy': '2027-02-10', 'Insurance': '2026-12-01', 'Tracker': '2027-05-05' } },
-  { name: 'Mobile Crane 8T', type: 'Lifting',
-    certs: { 'Load test': '2026-07-15', 'Inspection': '2026-07-15', 'Insurance': '2026-12-01', 'Operator assigned': '2027-01-01' } },
-];
 
 // ─── SUPPLIER SEED DATA ───────────────────────────────────────────────────────
 const SUP_SEED = [
@@ -160,10 +61,33 @@ function initials(name) {
 
 export default function Compliance() {
   const [activeTab, setActiveTab] = useState('readiness');
-  const [vaultData, setVaultData] = useState(VAULT_DEMO);
-  const [profile, setProfile] = useState(PROFILE_DEMO);
+  const [vaultData, setVaultData] = useState(EMPTY_VAULT);
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [employees, setEmployees] = useState([]);
+  const [equipment, setEquipment] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [catDetail, setCatDetail] = useState(null);
-  const [profileSaved, setProfileSaved] = useState(false);
+
+  useEffect(() => {
+    async function fetchComplianceData() {
+      try {
+        const docRef = doc(db, 'companies', COMPANY_ID);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (data.company_profile) setProfile(data.company_profile);
+          if (data.company_vault) setVaultData(data.company_vault);
+          if (data.company_employees) setEmployees(data.company_employees);
+          if (data.company_equipment) setEquipment(data.company_equipment);
+        }
+      } catch (err) {
+        console.error('Failed to fetch compliance data', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchComplianceData();
+  }, []);
 
   // ── LIVE SCORE COMPUTATION ──────────────────────────────────────────────
   function compCategoryScores() {
@@ -179,8 +103,8 @@ export default function Compliance() {
       if (d !== null) { if (d < 0) expired++; else if (d <= 30) expSoon++; }
     });
 
-    const empIssues = EMP_SEED.reduce((n, e) => n + Object.values(e.certs).filter(v => expClass(daysTo(v)) !== 'ok').length, 0);
-    const eqIssues  = EQ_SEED.reduce((n,  e) => n + Object.values(e.certs).filter(v => expClass(daysTo(v)) !== 'ok').length, 0);
+    const empIssues = employees.reduce((n, e) => n + Object.values(e.certs || {}).filter(v => expClass(daysTo(v)) !== 'ok').length, 0);
+    const eqIssues  = equipment.reduce((n,  e) => n + Object.values(e.certs || {}).filter(v => expClass(daysTo(v)) !== 'ok').length, 0);
     const supRisk   = Math.round(SUP_SEED.reduce((n, s) => n + s.risk, 0) / SUP_SEED.length);
 
     const vd = vaultData;
@@ -243,10 +167,10 @@ export default function Compliance() {
       const d = vaultData[t.id];
       if (d?.expiry) items.push({ what: t.name, who: 'Company document', days: daysTo(d.expiry), date: d.expiry });
     });
-    EMP_SEED.forEach(e => Object.entries(e.certs).forEach(([k, v]) => {
+    employees.forEach(e => Object.entries(e.certs || {}).forEach(([k, v]) => {
       items.push({ what: k, who: `${e.name} — ${e.role}`, days: daysTo(v), date: v || 'missing' });
     }));
-    EQ_SEED.forEach(q => Object.entries(q.certs).forEach(([k, v]) => {
+    equipment.forEach(q => Object.entries(q.certs || {}).forEach(([k, v]) => {
       items.push({ what: k, who: q.name, days: daysTo(v), date: v || 'missing' });
     }));
     return items;
@@ -276,17 +200,8 @@ export default function Compliance() {
     { key: 'match',     label: 'Tender Match', icon: 'ti-git-compare' },
     { key: 'timeline',  label: 'Timeline', icon: 'ti-calendar-time' },
     { key: 'people',    label: 'People & Plant', icon: 'ti-users-group' },
-    { key: 'vault',     label: 'Vault', icon: 'ti-lock-square' },
-    { key: 'details',   label: 'Company Details', icon: 'ti-id-badge-2' },
     { key: 'filler',    label: 'Form Filler™', icon: 'ti-forms' },
   ];
-
-  const updateVault = (id, field, val) => {
-    setVaultData(prev => ({ ...prev, [id]: { ...prev[id], [field]: val } }));
-  };
-  const updateProfile = (id, val) => {
-    setProfile(prev => ({ ...prev, [id]: val }));
-  };
 
   return (
     <div className="page active" id="page-compliance">
@@ -481,11 +396,13 @@ export default function Compliance() {
             <div className="ct">
               <i className="ti ti-users-group"></i> Employee compliance
               <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--ink3)' }} id="emp-count">
-                {EMP_SEED.length} employees · {EMP_SEED.filter(e => Object.values(e.certs).some(v => expClass(daysTo(v)) !== 'ok')).length} need attention
+                {employees.length} employees · {employees.filter(e => Object.values(e.certs || {}).some(v => expClass(daysTo(v)) !== 'ok')).length} need attention
               </span>
             </div>
-            {EMP_SEED.map((e, i) => {
-              const entries = Object.entries(e.certs);
+            {employees.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink4)' }}>No employees tracked yet. Manage them in Labour Intelligence.</div>
+            ) : employees.map((e, i) => {
+              const entries = Object.entries(e.certs || {});
               const worst = entries.reduce((w, [k, v]) => { const c = expClass(daysTo(v)); return c === 'bad' ? 'bad' : (c === 'warn' && w !== 'bad' ? 'warn' : w); }, 'ok');
               const verdict = worst === 'bad'
                 ? <span style={{ color: '#DC2626' }}><i className="ti ti-ban"></i> Cannot legally be deployed — resolve red items first</span>
@@ -494,7 +411,7 @@ export default function Compliance() {
                   : <span style={{ color: '#1E6B3C' }}><i className="ti ti-check"></i> Fully compliant — deployable</span>;
               return (
                 <div key={i} className="pp-row">
-                  <div className="pp-avatar" style={{ background: e.col }}>{initials(e.name)}</div>
+                  <div className="pp-avatar" style={{ background: e.color || '#1A3A5C' }}>{initials(e.name)}</div>
                   <div style={{ flex: 1 }}>
                     <div className="pp-nm">{e.name}</div>
                     <div className="pp-role">{e.role}</div>
@@ -516,11 +433,13 @@ export default function Compliance() {
             <div className="ct">
               <i className="ti ti-backhoe"></i> Equipment compliance
               <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--ink3)' }}>
-                {EQ_SEED.length} units · {EQ_SEED.filter(q => Object.values(q.certs).some(v => expClass(daysTo(v)) !== 'ok')).length} flagged
+                {equipment.length} units · {equipment.filter(q => Object.values(q.certs || {}).some(v => expClass(daysTo(v)) !== 'ok')).length} flagged
               </span>
             </div>
-            {EQ_SEED.map((q, i) => {
-              const entries = Object.entries(q.certs);
+            {equipment.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink4)' }}>No equipment tracked yet. Manage fleet in Equipment Intelligence.</div>
+            ) : equipment.map((q, i) => {
+              const entries = Object.entries(q.certs || {});
               const worst = entries.reduce((w, [k, v]) => { const c = expClass(daysTo(v)); return c === 'bad' ? 'bad' : (c === 'warn' && w !== 'bad' ? 'warn' : w); }, 'ok');
               const verdict = worst === 'bad'
                 ? <span style={{ color: '#DC2626' }}><i className="ti ti-ban"></i> DO NOT MOBILISE — expired items</span>
@@ -566,86 +485,6 @@ export default function Compliance() {
                     <div style={{ fontSize: 17, fontWeight: 800, color: rc }}>{s.risk}%</div>
                     <div style={{ fontSize: 8.5, color: 'var(--ink3)', textTransform: 'uppercase', letterSpacing: '.05em' }}>risk</div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ══ VAULT ══ */}
-      {activeTab === 'vault' && (
-        <div>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', background: 'linear-gradient(135deg,#0F2540,#1A3A5C)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 'var(--r-lg)', padding: '1rem 1.2rem', marginBottom: '1rem' }}>
-            <i className="ti ti-lock-square" style={{ fontSize: 24, color: 'var(--gold)', flexShrink: 0 }}></i>
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 800, color: 'white' }}>Your Company Document Vault</div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,.7)', lineHeight: 1.5 }}>
-                Store your company's tender documents once — COIDA, SARS PIN, CIDB, CSD, B-BBEE and more. The Tender Form Filler™ pulls from this vault to tell anyone on your team exactly what to write on tender forms. Documents are private to your account.
-              </div>
-            </div>
-          </div>
-          <div className="card">
-            <div className="ct">
-              <i className="ti ti-folder-check"></i> Vault documents
-              <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--ink3)' }} id="vault-count">
-                {VAULT_TYPES.filter(t => vaultData[t.id]?.num || vaultData[t.id]?.fileName).length} of {VAULT_TYPES.length} documents in vault
-              </span>
-            </div>
-            {VAULT_TYPES.map(t => {
-              const d = vaultData[t.id] || {};
-              const has = !!(d.num || d.fileName);
-              return (
-                <div key={t.id} className="vault-row">
-                  <div className={`vault-ic ${has ? 'have' : 'miss'}`}><i className={`ti ${t.icon}`}></i></div>
-                  <div style={{ flex: 1, minWidth: 190 }}>
-                    <div className="vault-nm">{t.name}</div>
-                    <div className="vault-sub">
-                      {d.fileName ? <><i className="ti ti-paperclip"></i> {d.fileName}</> : (has ? 'Reference captured' : 'Not yet in vault')}
-                      {d.expiry && ` · expires ${d.expiry}`}
-                    </div>
-                  </div>
-                  <div className="vault-inputs">
-                    {t.numLabel && (
-                      <input type="text" placeholder={t.numLabel} value={d.num || ''} onChange={e => updateVault(t.id, 'num', e.target.value)} />
-                    )}
-                    {t.expiry && (
-                      <input type="date" className="vdate" value={d.expiry || ''} onChange={e => updateVault(t.id, 'expiry', e.target.value)} />
-                    )}
-                    <button className="btn btn-outline" style={{ fontSize: 9.5, padding: '4px 9px' }}>
-                      <i className="ti ti-paperclip"></i> {d.fileName ? 'Replace' : 'Attach'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ fontSize: 10.5, color: 'var(--ink4)', textAlign: 'center', marginTop: '.25rem' }}>
-            <i className="ti ti-info-circle"></i> Vault entries save on this device (and to your account once authenticated). Add each document's reference number — that's what the Form Filler writes onto tender forms.
-          </div>
-        </div>
-      )}
-
-      {/* ══ COMPANY DETAILS ══ */}
-      {activeTab === 'details' && (
-        <div className="card">
-          <div className="ct">
-            <i className="ti ti-id-badge-2"></i> Company details — the single source for every tender form
-            <button
-              className="btn btn-green"
-              style={{ marginLeft: 'auto', fontSize: 10, padding: '4px 12px' }}
-              onClick={() => { setProfileSaved(true); setTimeout(() => setProfileSaved(false), 2500); }}
-            >
-              <i className={profileSaved ? 'ti ti-check' : 'ti ti-device-floppy'}></i> {profileSaved ? 'Saved!' : 'Save details'}
-            </button>
-          </div>
-          <div className="pf-grid">
-            {PROFILE_FIELDS.map((f, i) => {
-              if (f.sec) return <div key={i} className="pf-sec">{f.sec}</div>;
-              return (
-                <div key={f.id} className="fg">
-                  <div className="fl">{f.label}</div>
-                  <input className="fi" id={`pf-${f.id}`} placeholder={f.ph} value={profile[f.id] || ''} onChange={e => updateProfile(f.id, e.target.value)} />
                 </div>
               );
             })}

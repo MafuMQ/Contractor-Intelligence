@@ -25,3 +25,4 @@ dist-ssr
 *.sw?
 .agents/*
 scraper/service-account.json
+.env

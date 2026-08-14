@@ -26,7 +26,7 @@ export default function Sidebar() {
       <div className="sb-section">
         <span className="sb-label">Win Work</span>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/tender">
-          <i className="ti ti-file-search"></i> Tender Intelligence
+          <i className="ti ti-file-search"></i> Tenders
         </NavLink>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/compliance">
           <i className="ti ti-shield-check"></i> AI Compliance Officer
@@ -56,12 +56,6 @@ export default function Sidebar() {
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/pipeline">
           <i className="ti ti-layout-kanban"></i> Project Pipeline
         </NavLink>
-        <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/equipment">
-          <i className="ti ti-backhoe"></i> Equipment Intelligence
-        </NavLink>
-        <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/labour">
-          <i className="ti ti-users-group"></i> Labour Intelligence
-        </NavLink>
       </div>
       <div className="sb-divider"></div>
       <div className="sb-section">
@@ -85,12 +79,22 @@ export default function Sidebar() {
       </div>
       <div className="sb-divider"></div>
       <div className="sb-section">
+        <span className="sb-label">Company Info</span>
+        <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/profile">
+          <i className="ti ti-building"></i> Company Profile
+        </NavLink>
+        <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/equipment">
+          <i className="ti ti-backhoe"></i> Equipment Intelligence
+        </NavLink>
+        <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/labour">
+          <i className="ti ti-users-group"></i> Labour Intelligence
+        </NavLink>
+      </div>
+      <div className="sb-divider"></div>
+      <div className="sb-section">
         <span className="sb-label">Account</span>
         <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/subscriptions">
           <i className="ti ti-crown"></i> Subscription Plans
-        </NavLink>
-        <NavLink className={({isActive}) => `sb-item ${isActive ? 'active' : ''}`} to="/profile">
-          <i className="ti ti-building"></i> Company Profile
         </NavLink>
       </div>
       <div className="sb-footer">
