@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { collection, doc, getDoc, getDocs, setDoc, query, orderBy } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 import { VAULT_TYPES, PROFILE_FIELDS, EMPTY_VAULT, EMPTY_PROFILE } from '../lib/companyData';
 
@@ -60,6 +60,7 @@ function initials(name) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function Compliance() {
+  const { companyId } = useAuth();
   const [activeTab, setActiveTab] = useState('readiness');
   const [vaultData, setVaultData] = useState(EMPTY_VAULT);
   const [profile, setProfile] = useState(EMPTY_PROFILE);
@@ -71,7 +72,7 @@ export default function Compliance() {
   useEffect(() => {
     async function fetchComplianceData() {
       try {
-        const docRef = doc(db, 'companies', COMPANY_ID);
+        const docRef = doc(db, 'companies', companyId);
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           const data = docSnap.data();

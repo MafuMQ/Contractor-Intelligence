@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Dashboard() {
+  const { companyId } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
 
@@ -15,7 +16,7 @@ export default function Dashboard() {
 
   const fetchProfile = async () => {
     try {
-      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docRef = doc(db, 'companies', companyId);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         const data = docSnap.data();

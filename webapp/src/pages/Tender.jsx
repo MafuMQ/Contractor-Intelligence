@@ -4,7 +4,7 @@ import { collection, doc, getDocs, addDoc, deleteDoc, query, orderBy } from 'fir
 import { ref, deleteObject } from 'firebase/storage';
 import { db, storage } from '../lib/firebase';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
   if (!isOpen) return null;
@@ -27,6 +27,7 @@ const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
 };
 
 export default function Tender() {
+  const { companyId } = useAuth();
   const navigate = useNavigate();
   const [tenders, setTenders] = useState([]);
   
@@ -45,7 +46,7 @@ export default function Tender() {
 
   const fetchTenders = async () => {
     try {
-      const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+      const tendersRef = collection(db, 'companies', companyId, 'tenders');
       const q = query(tendersRef, orderBy('created_at', 'desc'));
       const querySnapshot = await getDocs(q);
       const fetchedTenders = [];
@@ -66,7 +67,7 @@ export default function Tender() {
     }
     setCreating(true);
     try {
-      const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+      const tendersRef = collection(db, 'companies', companyId, 'tenders');
       const newTenderDoc = await addDoc(tendersRef, {
         title: tenderName.trim(),
         rfp_code: '',
@@ -79,7 +80,7 @@ export default function Tender() {
       });
 
       // Add to pipeline
-      const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+      const pipelineRef = collection(db, 'companies', companyId, 'project_pipeline');
       await addDoc(pipelineRef, {
         tender_id: newTenderDoc.id,
         stage: 'To Analyse',
@@ -116,12 +117,12 @@ export default function Tender() {
         }
       }
       
-      const tenderRef = doc(db, 'companies', COMPANY_ID, 'tenders', deleteTarget.id);
+      const tenderRef = doc(db, 'companies', companyId, 'tenders', deleteTarget.id);
       await deleteDoc(tenderRef);
       
       // Attempt to clean up pipeline if any exists
       try {
-        const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+        const pipelineRef = collection(db, 'companies', companyId, 'project_pipeline');
         const pipeSnaps = await getDocs(pipelineRef);
         pipeSnaps.forEach(async (pDoc) => {
           if (pDoc.data().tender_id === deleteTarget.id) {

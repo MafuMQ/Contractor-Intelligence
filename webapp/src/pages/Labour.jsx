@@ -3,9 +3,10 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { EMPTY_CREW, EMPTY_EMPLOYEE } from '../lib/intelData';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Labour() {
+  const { companyId } = useAuth();
   const [activeTab, setActiveTab] = useState('crews');
   
   const [crews, setCrews] = useState([]);
@@ -22,7 +23,7 @@ export default function Labour() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const docRef = doc(db, 'companies', COMPANY_ID);
+        const docRef = doc(db, 'companies', companyId);
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           const data = docSnap.data();
@@ -41,7 +42,7 @@ export default function Labour() {
   const handleSaveData = async (updatedCrews, updatedEmployees) => {
     setSaving(true);
     try {
-      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docRef = doc(db, 'companies', companyId);
       const updates = {};
       if (updatedCrews) updates.company_crews = updatedCrews;
       if (updatedEmployees) updates.company_employees = updatedEmployees;

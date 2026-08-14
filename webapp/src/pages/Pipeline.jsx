@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
   if (!isOpen) return null;
@@ -26,6 +26,7 @@ const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
 };
 
 export default function Pipeline() {
+  const { companyId } = useAuth();
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,12 +47,12 @@ export default function Pipeline() {
 
   const fetchPipeline = async () => {
     try {
-      const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+      const pipelineRef = collection(db, 'companies', companyId, 'project_pipeline');
       const pipelineSnap = await getDocs(pipelineRef);
       const pipelineData = [];
       pipelineSnap.forEach(doc => pipelineData.push({ id: doc.id, ...doc.data() }));
       
-      const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+      const tendersRef = collection(db, 'companies', companyId, 'tenders');
       const tendersSnap = await getDocs(tendersRef);
       const tendersMap = {};
       tendersSnap.forEach(doc => tendersMap[doc.id] = { id: doc.id, ...doc.data() });
@@ -87,7 +88,7 @@ export default function Pipeline() {
 
     // DB update
     try {
-      const pRef = doc(db, 'companies', COMPANY_ID, 'project_pipeline', id);
+      const pRef = doc(db, 'companies', companyId, 'project_pipeline', id);
       await updateDoc(pRef, { stage: newStage });
     } catch(err) {
       console.error(err);
@@ -105,10 +106,10 @@ export default function Pipeline() {
           const alertRef = doc(db, 'tender_alerts', tender.source_id);
           await updateDoc(alertRef, { is_saved: false }).catch(e => console.error("Could not update tender_alerts", e));
         }
-        const tenderRef = doc(db, 'companies', COMPANY_ID, 'tenders', tender.id);
+        const tenderRef = doc(db, 'companies', companyId, 'tenders', tender.id);
         await deleteDoc(tenderRef);
       }
-      const pRef = doc(db, 'companies', COMPANY_ID, 'project_pipeline', deleteTarget.id);
+      const pRef = doc(db, 'companies', companyId, 'project_pipeline', deleteTarget.id);
       await deleteDoc(pRef);
       
       // Update UI

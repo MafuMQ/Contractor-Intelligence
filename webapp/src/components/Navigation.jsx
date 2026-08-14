@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
+import { useAuth } from '../contexts/AuthContext';
+
 export default function Navigation() {
+  const { currentUser, logout } = useAuth();
   const location = useLocation();
   const pageName = location.pathname === '/' ? 'Dashboard' : location.pathname.substring(1).charAt(0).toUpperCase() + location.pathname.substring(2);
 
@@ -19,10 +22,23 @@ export default function Navigation() {
         <div className="nav-pill" id="active-pill">
           <i className="ti ti-layout-dashboard"></i> {pageName}
         </div>
-        <div id="auth-nav-section" style={{display: 'flex', alignItems: 'center', gap: '6px'}}></div>
-        <Link className="nbtn nbtn-gold" to="/subscriptions">
-          <i className="ti ti-crown" style={{fontSize: '12px'}}></i> Subscribe
-        </Link>
+        <div id="auth-nav-section" style={{display: 'flex', alignItems: 'center', gap: '10px', marginLeft: '15px'}}>
+          {currentUser && (
+            <div style={{display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.05)', padding: '4px 12px 4px 4px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.1)'}}>
+              {currentUser.photoURL ? (
+                <img src={currentUser.photoURL} alt="Avatar" style={{width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover'}} />
+              ) : (
+                <div style={{width: '32px', height: '32px', borderRadius: '50%', background: 'var(--gold)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px'}}>
+                  {currentUser.displayName ? currentUser.displayName.charAt(0).toUpperCase() : 'U'}
+                </div>
+              )}
+              <div style={{display: 'flex', flexDirection: 'column'}}>
+                <span style={{fontSize: '12px', fontWeight: '700', color: 'white', lineHeight: '1.2'}}>{currentUser.displayName || 'User'}</span>
+                <span style={{fontSize: '10px', color: 'rgba(255,255,255,0.6)', lineHeight: '1.2'}}>{currentUser.email}</span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );

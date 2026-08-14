@@ -3,9 +3,10 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { EMPTY_EQUIPMENT } from '../lib/intelData';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Equipment() {
+  const { companyId } = useAuth();
   const [equipment, setEquipment] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -18,7 +19,7 @@ export default function Equipment() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const docRef = doc(db, 'companies', COMPANY_ID);
+        const docRef = doc(db, 'companies', companyId);
         const docSnap = await getDoc(docRef);
         if (docSnap.exists() && docSnap.data().company_equipment) {
           setEquipment(docSnap.data().company_equipment);
@@ -35,7 +36,7 @@ export default function Equipment() {
   const handleSaveData = async (updatedList) => {
     setSaving(true);
     try {
-      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docRef = doc(db, 'companies', companyId);
       await setDoc(docRef, { company_equipment: updatedList }, { merge: true });
       setEquipment(updatedList);
       setShowEditor(false);

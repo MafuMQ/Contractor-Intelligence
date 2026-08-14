@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 const SCRAPER_URL = import.meta.env.VITE_SCRAPER_URL || 'http://localhost:3001';
 
 export default function Alerts() {
   const navigate = useNavigate();
-  const [pref, setPref] = useState({ id: null, province: 'Gauteng', service_type: 'All Categories', cidb_grade: 'Grade 1', frequency: 'Instant (Pro)' });
+  const { companyId } = useAuth();
+  const [pref, setPref] = useState({ id: null, province: 'Gauteng', service_type: 'All Categories', cidb_grade: 'Grade 1', frequency: 'Manual' });
   const [savingPref, setSavingPref] = useState(false);
   
   const [alerts, setAlerts] = useState([]);
@@ -32,7 +33,7 @@ export default function Alerts() {
     setLoading(true);
     try {
       // Fetch Pref
-      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docRef = doc(db, 'companies', companyId);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists() && docSnap.data().alert_preferences) {
         setPref(docSnap.data().alert_preferences);
@@ -57,7 +58,7 @@ export default function Alerts() {
   const handleSearchAndSave = async () => {
     setSavingPref(true);
     try {
-      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docRef = doc(db, 'companies', companyId);
       const prefData = {
         province: pref.province,
         service_type: pref.service_type,
@@ -166,7 +167,7 @@ export default function Alerts() {
           }
         }
 
-        const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+        const tendersRef = collection(db, 'companies', companyId, 'tenders');
         const newTenderDoc = await addDoc(tendersRef, {
           title: alert.title,
           rfp_code: rfpCode,
@@ -181,7 +182,7 @@ export default function Alerts() {
         });
         
         // Add to project pipeline subcollection
-        const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+        const pipelineRef = collection(db, 'companies', companyId, 'project_pipeline');
         await addDoc(pipelineRef, {
           tender_id: newTenderDoc.id,
           stage: 'To Analyse',
@@ -191,14 +192,14 @@ export default function Alerts() {
         showToast("Saved to Project Pipeline");
       } else {
         // Just got unsaved -> Remove from tenders (cascades to pipeline manually)
-        const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+        const tendersRef = collection(db, 'companies', companyId, 'tenders');
         const qTenders = query(tendersRef, where('source_id', '==', alert.id));
         const tenderSnaps = await getDocs(qTenders);
         
         for (const tDoc of tenderSnaps.docs) {
           await deleteDoc(tDoc.ref);
           // Delete associated pipeline records
-          const pipelineRef = collection(db, 'companies', COMPANY_ID, 'project_pipeline');
+          const pipelineRef = collection(db, 'companies', companyId, 'project_pipeline');
           const qPipe = query(pipelineRef, where('tender_id', '==', tDoc.id));
           const pipeSnaps = await getDocs(qPipe);
           for (const pDoc of pipeSnaps.docs) {
@@ -220,7 +221,7 @@ export default function Alerts() {
     }
     // Find the saved tender and navigate
     try {
-      const tendersRef = collection(db, 'companies', COMPANY_ID, 'tenders');
+      const tendersRef = collection(db, 'companies', companyId, 'tenders');
       const qTenders = query(tendersRef, where('source_id', '==', alert.id));
       const tenderSnaps = await getDocs(qTenders);
       if (!tenderSnaps.empty) {
@@ -342,17 +343,7 @@ export default function Alerts() {
         ))
       )}
       
-      <div className="card" style={{background: 'rgba(26,58,92,.04)', border: '1.5px dashed var(--gold)', textAlign: 'center', padding: '1.25rem', marginTop: '20px'}}>
-        <div style={{fontSize: '13px', fontWeight: 700, color: 'var(--navy)', marginBottom: '4px'}}>
-          <i className="ti ti-lock" style={{color: 'var(--gold)'}}></i> Unlock unlimited alerts
-        </div>
-        <div style={{fontSize: '11.5px', color: 'var(--ink3)', marginBottom: '.75rem'}}>
-          Free plan: 3 alerts/week. Pro: instant alerts across eTenders, GPG, DPW, municipalities, City Power, Eskom, SANRAL.
-        </div>
-        <button className="btn btn-gold" onClick={() => navigate('/subscriptions')}>
-          <i className="ti ti-crown"></i> View subscription plans
-        </button>
-      </div>
+
 
       {/* Toast Notification */}
       {toastMessage && (

@@ -6,7 +6,7 @@ import { db, storage } from '../lib/firebase';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 const SCRAPER_URL = import.meta.env.VITE_SCRAPER_URL || 'http://localhost:3001';
 
 const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
@@ -30,6 +30,7 @@ const Modal = ({ isOpen, onClose, title, children, alignTop }) => {
 };
 
 export default function TenderDetail() {
+  const { companyId } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const [tender, setTender] = useState(null);
@@ -59,7 +60,7 @@ export default function TenderDetail() {
   const fetchTender = async (showLoad = true) => {
     if (showLoad) setLoading(true);
     try {
-      const docRef = doc(db, 'companies', COMPANY_ID, 'tenders', id);
+      const docRef = doc(db, 'companies', companyId, 'tenders', id);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         setTender({ id: docSnap.id, ...docSnap.data() });
@@ -186,7 +187,7 @@ Return ONLY a valid JSON object with the following keys exactly:
       const extractedText = geminiData.candidates[0].content.parts[0].text;
       const extractedJson = JSON.parse(extractedText);
 
-      const logRef = doc(db, 'companies', COMPANY_ID, 'tenders', tenderId);
+      const logRef = doc(db, 'companies', companyId, 'tenders', tenderId);
       await updateDoc(logRef, {
         analysis_status: 'completed',
         extracted_data: extractedJson,
@@ -196,7 +197,7 @@ Return ONLY a valid JSON object with the following keys exactly:
 
     } catch (err) {
       console.error("AI Analysis failed:", err);
-      const logRef = doc(db, 'companies', COMPANY_ID, 'tenders', tenderId);
+      const logRef = doc(db, 'companies', companyId, 'tenders', tenderId);
       await updateDoc(logRef, {
         analysis_status: 'error',
         extracted_data: { error: err.message },
@@ -244,7 +245,7 @@ Return ONLY a valid JSON object with the following keys exactly:
       }
 
       // Update Tender DB
-      const tenderRef = doc(db, 'companies', COMPANY_ID, 'tenders', tender.id);
+      const tenderRef = doc(db, 'companies', companyId, 'tenders', tender.id);
       await updateDoc(tenderRef, {
         documents: documentRecords,
         analysis_status: 'processing',
@@ -271,7 +272,7 @@ Return ONLY a valid JSON object with the following keys exactly:
       setAlertMessage("No documents attached to analyze.");
       return;
     }
-    const logRef = doc(db, 'companies', COMPANY_ID, 'tenders', tender.id);
+    const logRef = doc(db, 'companies', companyId, 'tenders', tender.id);
     await updateDoc(logRef, { analysis_status: 'processing', extracted_data: null });
     fetchTender(false);
     analyzeTender(tender.id, tender.documents);
@@ -287,7 +288,7 @@ Return ONLY a valid JSON object with the following keys exactly:
       }
       
       const updatedDocs = tender.documents.filter((_, i) => i !== idx);
-      const tenderRef = doc(db, 'companies', COMPANY_ID, 'tenders', tender.id);
+      const tenderRef = doc(db, 'companies', companyId, 'tenders', tender.id);
       await updateDoc(tenderRef, { documents: updatedDocs });
       fetchTender(false);
     } catch (err) {
@@ -299,7 +300,7 @@ Return ONLY a valid JSON object with the following keys exactly:
   const updateTitle = async (newTitle) => {
     if (!newTitle.trim()) return;
     try {
-      const tenderRef = doc(db, 'companies', COMPANY_ID, 'tenders', tender.id);
+      const tenderRef = doc(db, 'companies', companyId, 'tenders', tender.id);
       await updateDoc(tenderRef, { title: newTitle.trim() });
       setTender({...tender, title: newTitle.trim()});
     } catch(err) {

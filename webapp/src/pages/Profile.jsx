@@ -3,9 +3,10 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { VAULT_TYPES, PROFILE_FIELDS, EMPTY_VAULT, EMPTY_PROFILE } from '../lib/companyData';
 
-const COMPANY_ID = 'default_company';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Profile() {
+  const { companyId } = useAuth();
   const [activeTab, setActiveTab] = useState('details');
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [vaultData, setVaultData] = useState(EMPTY_VAULT);
@@ -18,7 +19,7 @@ export default function Profile() {
     async function fetchProfile() {
       try {
         setLoading(true);
-        const docRef = doc(db, 'companies', COMPANY_ID);
+        const docRef = doc(db, 'companies', companyId);
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
@@ -52,7 +53,7 @@ export default function Profile() {
       setSaving(true);
       setMessage('');
       
-      const docRef = doc(db, 'companies', COMPANY_ID);
+      const docRef = doc(db, 'companies', companyId);
       await setDoc(docRef, { 
         company_profile: profile,
         company_vault: vaultData,
